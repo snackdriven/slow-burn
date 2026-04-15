@@ -43,16 +43,15 @@ describe('SegmentCard', () => {
     expect(screen.getByText(/TURN 3 \/\/ CLAUDE/)).toBeInTheDocument();
   });
 
-  it('applies fade style based on distanceFromNewest', () => {
+  it('exposes distanceFromNewest as a CSS custom property for the aging filter', () => {
     const { container } = render(
       <SegmentCard segment={makeSegment()} distanceFromNewest={2} turnNumber={1} />,
     );
     const article = container.querySelector('article');
     expect(article).not.toBeNull();
     const style = article!.getAttribute('style') || '';
-    // distance 2 -> blur 1px, opacity 0.84
-    expect(style).toContain('blur(1px)');
-    expect(style).toContain('opacity');
+    expect(style).toContain('--ecm-distance: 2');
+    expect(article!.classList.contains('ecm-aged')).toBe(true);
   });
 
   it('shows blinking cursor when streaming', () => {

@@ -21,7 +21,7 @@ describe('HumanInput', () => {
     );
     const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
     fireEvent.change(textarea, { target: { value: 'my contribution' } });
-    fireEvent.click(screen.getByRole('button', { name: /pass to next contributor/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pass on/i }));
     expect(onSubmit).toHaveBeenCalledWith('my contribution');
     expect(textarea.value).toBe('');
   });
@@ -31,7 +31,7 @@ describe('HumanInput', () => {
     render(
       <HumanInput visibleContext="ctx" foldDepth={3} onSubmit={onSubmit} />,
     );
-    fireEvent.click(screen.getByRole('button', { name: /pass to next contributor/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pass on/i }));
     expect(onSubmit).not.toHaveBeenCalled();
   });
 });

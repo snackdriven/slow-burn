@@ -107,11 +107,11 @@ export function SeedScreen({ onStart }: Props) {
         className="max-w-2xl mx-auto space-y-6"
       >
         <header className="border-b border-stone-400 pb-4">
-          <h1 className="text-2xl tracking-widest uppercase">
+          <h1 className="font-serif text-4xl tracking-wide">
             Exquisite Corpse Machine
           </h1>
-          <p className="text-sm text-stone-600 mt-1">
-            Feed the tape. Fold the page. Pass it on.
+          <p className="text-sm text-stone-600 mt-2 italic">
+            A writing tool that forgets on purpose.
           </p>
         </header>
 
@@ -126,7 +126,7 @@ export function SeedScreen({ onStart }: Props) {
             onChange={(e) => setSeed(e.target.value)}
             rows={5}
             className="w-full bg-stone-50 border border-stone-400 p-3 font-mono text-sm focus:outline-none focus:border-stone-800"
-            placeholder="A sentence, a fragment, a provocation..."
+            placeholder="A line to start from. You won't see it again."
           />
         </div>
 
@@ -270,7 +270,7 @@ export function SeedScreen({ onStart }: Props) {
           disabled={!canSubmit}
           className="w-full bg-stone-800 text-stone-100 py-3 uppercase tracking-widest text-sm disabled:bg-stone-400 disabled:cursor-not-allowed hover:bg-stone-900"
         >
-          Start the tape
+          Begin
         </button>
       </form>
     </div>

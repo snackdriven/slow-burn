@@ -24,7 +24,7 @@ describe('Tape', () => {
     ];
     render(<Tape segments={segments} foldDepth={3} />);
     expect(screen.getAllByRole('article')).toHaveLength(3);
-    expect(screen.getAllByText(/FOLD \(3 lines visible\)/)).toHaveLength(2);
+    expect(screen.getAllByText(/fold . 3 lines visible/i)).toHaveLength(2);
   });
 
   it('labels the first segment as SEED', () => {

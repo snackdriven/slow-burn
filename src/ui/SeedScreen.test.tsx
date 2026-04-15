@@ -18,7 +18,7 @@ describe('SeedScreen', () => {
 
   it('disables submit when seed or anthropic key empty', () => {
     render(<SeedScreen onStart={vi.fn()} />);
-    const submit = screen.getByRole('button', { name: /start/i });
+    const submit = screen.getByRole('button', { name: /begin/i });
     expect(submit).toBeDisabled();
 
     fireEvent.change(screen.getByLabelText(/seed/i), {
@@ -40,7 +40,7 @@ describe('SeedScreen', () => {
     fireEvent.change(screen.getByLabelText(/anthropic api key/i), {
       target: { value: 'sk-ant' },
     });
-    const submit = screen.getByRole('button', { name: /start/i });
+    const submit = screen.getByRole('button', { name: /begin/i });
     expect(submit).not.toBeDisabled();
 
     fireEvent.click(screen.getByRole('radio', { name: /auto/i }));
@@ -65,7 +65,7 @@ describe('SeedScreen', () => {
     fireEvent.change(screen.getByLabelText(/anthropic api key/i), {
       target: { value: 'sk-test-123' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+    fireEvent.click(screen.getByRole('button', { name: /begin/i }));
 
     expect(onStart).toHaveBeenCalledWith({
       seed: 'a whisper in the hallway',

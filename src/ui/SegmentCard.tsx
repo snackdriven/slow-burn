@@ -21,21 +21,19 @@ export function SegmentCard({
   isSeed = false,
   isStreaming = false,
 }: Props) {
-  const blur = Math.min(distanceFromNewest * 0.5, 4);
-  const opacity = Math.max(1 - distanceFromNewest * 0.08, 0.35);
-
   const header = isSeed
     ? 'SEED // YOU'
     : `TURN ${turnNumber} // ${segment.author.toUpperCase()}`;
 
   return (
     <article
-      className="border border-stone-400 bg-stone-50/60 p-4 font-mono text-sm text-stone-800 shadow-sm"
-      style={{
-        filter: `blur(${blur}px)`,
-        opacity,
-        transition: 'filter 300ms ease, opacity 300ms ease',
-      }}
+      className="ecm-aged border border-stone-400/70 bg-stone-50/60 p-4 font-mono text-sm text-stone-800 shadow-sm"
+      style={
+        {
+          '--ecm-distance': distanceFromNewest,
+          transition: 'filter 400ms ease, opacity 400ms ease',
+        } as React.CSSProperties
+      }
     >
       <header className="text-xs uppercase tracking-widest text-stone-600 border-b border-stone-300 pb-2 mb-3">
         {header}
@@ -45,7 +43,7 @@ export function SegmentCard({
         {isStreaming && (
           <span
             data-testid="stream-cursor"
-            className="inline-block w-2 h-4 ml-0.5 bg-stone-800 align-middle animate-pulse"
+            className="ecm-cursor bg-stone-800 h-4 ml-0.5 align-middle"
             aria-hidden
           />
         )}

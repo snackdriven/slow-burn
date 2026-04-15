@@ -250,10 +250,10 @@ function App() {
             setRetryNonce((n) => n + 1);
           }, backoffMs);
         } else if (is4xx) {
-          setError(`${message} — check your API key. Auto-retry skipped.`);
+          setError(`${message} — the keys don't fit. Not trying again.`);
           setAttemptCount(0);
         } else {
-          setError(`${message} — gave up after ${MAX_AUTO_RETRIES} attempts.`);
+          setError(`${message} — the response didn't come through after ${MAX_AUTO_RETRIES} tries.`);
           setAttemptCount(0);
         }
       } finally {
