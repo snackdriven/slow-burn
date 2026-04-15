@@ -4,9 +4,10 @@ import type { Mode, Tone } from '../state/types';
 export interface SeedConfig {
   seed: string;
   foldDepth: number;
-  mode: 'alternating';
-  toneHint: 'none';
+  mode: Mode;
+  toneHint: Tone;
   apiKey: string;
+  geminiApiKey: string;
 }
 
 interface Props {
@@ -17,10 +18,15 @@ export function SeedScreen({ onStart }: Props) {
   const [seed, setSeed] = useState('');
   const [foldDepth, setFoldDepth] = useState(3);
   const [apiKey, setApiKey] = useState('');
+  const [geminiApiKey, setGeminiApiKey] = useState('');
   const [mode, setMode] = useState<Mode>('alternating');
   const [tone, setTone] = useState<Tone>('none');
 
-  const canSubmit = seed.trim().length > 0 && apiKey.trim().length > 0;
+  const needsGemini = mode === 'auto';
+  const canSubmit =
+    seed.trim().length > 0 &&
+    apiKey.trim().length > 0 &&
+    (!needsGemini || geminiApiKey.trim().length > 0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,9 +34,10 @@ export function SeedScreen({ onStart }: Props) {
     onStart({
       seed,
       foldDepth,
-      mode: 'alternating',
-      toneHint: 'none',
+      mode,
+      toneHint: tone,
       apiKey,
+      geminiApiKey,
     });
   };
 
@@ -92,27 +99,25 @@ export function SeedScreen({ onStart }: Props) {
               />
               Alternating
             </label>
-            <label className="flex items-center gap-2 text-sm text-stone-500">
+            <label className="flex items-center gap-2 text-sm">
               <input
                 type="radio"
                 name="mode"
                 value="auto"
-                disabled
-                checked={false}
-                onChange={() => {}}
+                checked={mode === 'auto'}
+                onChange={() => setMode('auto')}
               />
-              Auto <span className="text-xs">(Phase 2)</span>
+              Auto <span className="text-xs text-stone-500">(Claude ↔ Gemini)</span>
             </label>
-            <label className="flex items-center gap-2 text-sm text-stone-500">
+            <label className="flex items-center gap-2 text-sm">
               <input
                 type="radio"
                 name="mode"
                 value="custom"
-                disabled
-                checked={false}
-                onChange={() => {}}
+                checked={mode === 'custom'}
+                onChange={() => setMode('custom')}
               />
-              Custom <span className="text-xs">(Phase 2)</span>
+              Custom <span className="text-xs text-stone-500">(same as alternating in MVP)</span>
             </label>
           </div>
         </fieldset>
@@ -128,16 +133,16 @@ export function SeedScreen({ onStart }: Props) {
             className="w-full bg-stone-50 border border-stone-400 p-2 font-mono text-sm"
           >
             <option value="none">none</option>
-            <option value="dark" disabled>dark (Phase 4)</option>
-            <option value="absurd" disabled>absurd (Phase 4)</option>
-            <option value="clinical" disabled>clinical (Phase 4)</option>
-            <option value="lyrical" disabled>lyrical (Phase 4)</option>
+            <option value="dark">dark</option>
+            <option value="absurd">absurd</option>
+            <option value="clinical">clinical</option>
+            <option value="lyrical">lyrical</option>
           </select>
         </div>
 
         <div>
           <label htmlFor="apiKey" className="block text-xs uppercase tracking-wider mb-1">
-            API Key
+            Anthropic API Key
           </label>
           <input
             id="apiKey"
@@ -147,8 +152,22 @@ export function SeedScreen({ onStart }: Props) {
             className="w-full bg-stone-50 border border-stone-400 p-2 font-mono text-sm focus:outline-none focus:border-stone-800"
             placeholder="sk-ant-..."
           />
+        </div>
+
+        <div>
+          <label htmlFor="geminiApiKey" className="block text-xs uppercase tracking-wider mb-1">
+            Gemini API Key {needsGemini ? <span className="text-red-700">(required)</span> : <span className="text-stone-500">(optional — auto mode)</span>}
+          </label>
+          <input
+            id="geminiApiKey"
+            type="password"
+            value={geminiApiKey}
+            onChange={(e) => setGeminiApiKey(e.target.value)}
+            className="w-full bg-stone-50 border border-stone-400 p-2 font-mono text-sm focus:outline-none focus:border-stone-800"
+            placeholder="AIza..."
+          />
           <p className="text-xs text-stone-600 mt-1">
-            Stored only in your browser's localStorage. Cleared when you clear site data.
+            Keys stored only in your browser's localStorage. Cleared when you clear site data.
           </p>
         </div>
 

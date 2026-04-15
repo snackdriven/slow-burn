@@ -1,15 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from './state/session';
 import type { Author } from './state/types';
 import { SeedScreen, type SeedConfig as UISeedConfig } from './ui/SeedScreen';
 import { Tape } from './ui/Tape';
 import { HumanInput } from './ui/HumanInput';
+import { DriftMeter } from './ui/DriftMeter';
 import { lastNLines } from './engine/fold';
-import { nextAuthor } from './engine/rotation';
+import { nextAuthor, rotationForMode } from './engine/rotation';
 import { streamClaude } from './engine/claude';
-import { toPlaintext, toJSON } from './lib/export';
+import { streamGemini } from './engine/gemini';
+import { driftScore } from './engine/drift';
+import {
+  toPlaintext,
+  toJSON,
+  toMutationReportHTML,
+  toStyledHTML,
+  type MutationReportEntry,
+} from './lib/export';
 
 const API_KEY_STORAGE = 'ecm:apiKey';
+const GEMINI_API_KEY_STORAGE = 'ecm:geminiApiKey';
 
 function App() {
   const { session, seed, appendSegment, startStreamingSegment, updateStreamingSegment, clear } =
@@ -21,10 +31,13 @@ function App() {
   const handleStart = (config: UISeedConfig) => {
     try {
       localStorage.setItem(API_KEY_STORAGE, config.apiKey);
+      if (config.geminiApiKey) {
+        localStorage.setItem(GEMINI_API_KEY_STORAGE, config.geminiApiKey);
+      }
     } catch {
       // ignore
     }
-    const rotation: Author[] = ['human', 'claude'];
+    const rotation: Author[] = rotationForMode(config.mode);
     const fd = Math.min(5, Math.max(1, config.foldDepth)) as 1 | 2 | 3 | 4 | 5;
     seed({
       seed: config.seed,
@@ -61,35 +74,62 @@ function App() {
     }
   };
 
-  const handleDownload = () => {
-    if (!session) return;
-    const blob = new Blob([toJSON(session)], { type: 'application/json' });
+  const downloadBlob = (data: string, mime: string, ext: string) => {
+    const blob = new Blob([data], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `exquisite-corpse-${Date.now()}.json`;
+    a.download = `exquisite-corpse-${Date.now()}.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
 
+  const handleDownload = () => {
+    if (!session) return;
+    downloadBlob(toJSON(session), 'application/json', 'json');
+  };
+
+  const handleDownloadReport = () => {
+    if (!session) return;
+    const entries: MutationReportEntry[] = session.segments.map((segment, i) => ({
+      segment,
+      turnNumber: i,
+      driftScore: i === 0 ? 0 : driftScore(segment.text, session.seed),
+    }));
+    downloadBlob(toMutationReportHTML(session, entries), 'text/html', 'report.html');
+  };
+
+  const handleDownloadTape = () => {
+    if (!session) return;
+    downloadBlob(toStyledHTML(session), 'text/html', 'tape.html');
+  };
+
+  const latestDrift = useMemo(() => {
+    if (!session || session.segments.length < 2) return 0;
+    const latest = session.segments[session.segments.length - 1];
+    return driftScore(latest.text, session.seed);
+  }, [session]);
+
   const next = session ? nextAuthor(session) : null;
 
-  // Drive Claude turns
+  // Drive AI turns (Claude or Gemini)
   useEffect(() => {
-    if (!session || next !== 'claude') return;
+    if (!session) return;
+    if (next !== 'claude' && next !== 'gemini') return;
     if (isStreamingRef.current) return;
 
+    const storageKey = next === 'claude' ? API_KEY_STORAGE : GEMINI_API_KEY_STORAGE;
     const apiKey = (() => {
       try {
-        return localStorage.getItem(API_KEY_STORAGE) ?? '';
+        return localStorage.getItem(storageKey) ?? '';
       } catch {
         return '';
       }
     })();
     if (!apiKey) {
-      setError('Missing API key. Start a new session.');
+      setError(`Missing ${next === 'claude' ? 'Anthropic' : 'Gemini'} API key. Start a new session.`);
       return;
     }
 
@@ -98,18 +138,21 @@ function App() {
     const lastText = session.segments[session.segments.length - 1]?.text ?? '';
     const ctx = lastNLines(lastText, session.foldDepth);
     setStreamingSegmentId(id);
-    startStreamingSegment(id, 'claude');
+    startStreamingSegment(id, next);
+
+    const streamer = next === 'claude' ? streamClaude : streamGemini;
+    const author = next;
 
     let cancelled = false;
     (async () => {
       try {
-        for await (const delta of streamClaude(ctx, session.toneHint, apiKey)) {
+        for await (const delta of streamer(ctx, session.toneHint, apiKey)) {
           if (cancelled) return;
           updateStreamingSegment(id, delta);
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : 'Claude streaming failed');
+          setError(err instanceof Error ? err.message : `${author} streaming failed`);
         }
       } finally {
         if (!cancelled) {
@@ -132,24 +175,39 @@ function App() {
 
   return (
     <div className="min-h-screen bg-stone-100 text-stone-800 flex flex-col">
-      <div className="flex justify-end gap-2 p-2 border-b border-stone-300 bg-stone-50 font-mono text-xs">
+      <div className="flex items-center gap-2 p-2 border-b border-stone-300 bg-stone-50 font-mono text-xs">
+        <div className="flex-1">
+          <DriftMeter score={latestDrift} />
+        </div>
         <button
           onClick={handleCopy}
           className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
         >
-          Copy text
+          Copy
         </button>
         <button
           onClick={handleDownload}
           className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
         >
-          Download JSON
+          JSON
+        </button>
+        <button
+          onClick={handleDownloadTape}
+          className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
+        >
+          Tape HTML
+        </button>
+        <button
+          onClick={handleDownloadReport}
+          className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
+        >
+          Mutation report
         </button>
         <button
           onClick={handleNewSession}
           className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
         >
-          New session
+          New
         </button>
       </div>
 
