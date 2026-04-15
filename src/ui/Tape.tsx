@@ -1,24 +1,12 @@
 import { useEffect, useRef } from 'react';
 import type { Segment } from '../state/types';
 import { SegmentCard } from './SegmentCard';
+import { FoldIndicator } from './FoldIndicator';
 
 interface Props {
   segments: Segment[];
   streamingSegmentId?: string | null;
   foldDepth: number;
-}
-
-// Temporary inline fold indicator — extracted into its own component in a follow-up commit.
-function InlineFold({ foldDepth }: { foldDepth: number }) {
-  return (
-    <div className="flex items-center gap-3 py-4 text-stone-500">
-      <div className="flex-1 border-t border-stone-300" />
-      <span className="text-xs uppercase tracking-widest">
-        ▼ FOLD ({foldDepth} lines visible)
-      </span>
-      <div className="flex-1 border-t border-stone-300" />
-    </div>
-  );
 }
 
 export function Tape({ segments, streamingSegmentId, foldDepth }: Props) {
@@ -46,7 +34,7 @@ export function Tape({ segments, streamingSegmentId, foldDepth }: Props) {
                 isSeed={isSeed}
                 isStreaming={streamingSegmentId === segment.id}
               />
-              {i < segments.length - 1 && <InlineFold foldDepth={foldDepth} />}
+              {i < segments.length - 1 && <FoldIndicator foldDepth={foldDepth} />}
             </div>
           );
         })}
