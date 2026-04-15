@@ -1,0 +1,29 @@
+- generic [ref=e42]:
+  - generic [ref=e43]:
+    - generic [ref=e57]: DRIFT 100%
+    - button "Copy" [ref=e58] [cursor=pointer]
+    - button "JSON" [ref=e59] [cursor=pointer]
+    - button "Tape HTML" [ref=e60] [cursor=pointer]
+    - button "Mutation report" [ref=e61] [cursor=pointer]
+    - button "Share link" [ref=e62] [cursor=pointer]
+    - button "New" [ref=e63] [cursor=pointer]
+  - generic [ref=e95]:
+    - generic [ref=e96]: MUTATION TIMELINE
+    - generic [ref=e97]:
+      - 'button "Turn 0: drift 0%" [ref=e98] [cursor=pointer]'
+      - 'button "Turn 1: drift 100%" [ref=e99] [cursor=pointer]'
+  - generic [ref=e70]:
+    - generic [ref=e71]: "401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"},\"request_id\":\"req_011Ca63DmPLWcyqAcNb96MHP\"}"
+    - button "Dismiss" [ref=e72] [cursor=pointer]
+  - generic [ref=e75]:
+    - generic [ref=e76]:
+      - article [ref=e77]:
+        - generic [ref=e78]: SEED // YOU
+        - generic [ref=e79]: A ghost in the filing cabinet.
+      - generic [ref=e102]: ▼ FOLD (3 lines visible)
+    - article [ref=e105]:
+      - generic [ref=e106]: TURN 1 // CLAUDE
+  - generic [ref=e109]:
+    - generic [ref=e111]: Visible through the fold (3 lines)
+    - textbox "Add your line. The next contributor only sees the last few." [active] [ref=e112]
+    - button "Pass to next contributor" [ref=e113] [cursor=pointer]

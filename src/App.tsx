@@ -220,16 +220,16 @@ function App() {
   );
 
   // Kick off AI turn when `next` rotates to claude/gemini, and on retry nonce.
+  // Guarded by `error`: if the previous attempt failed, require an explicit
+  // Retry (which clears error + bumps the nonce) to prevent an infinite
+  // auto-retry loop when `removeSegment` flips `next` back to the AI author.
   useEffect(() => {
     if (!session) return;
     if (next !== 'claude' && next !== 'gemini') return;
+    if (error) return;
     void runAiTurn(next, session);
-    // We deliberately exclude `session` from deps — runAiTurn reads the
-    // current session snapshot at call time, and re-running on every session
-    // change would re-trigger mid-stream. The `next` value serves as the
-    // signal that a new AI turn is needed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [next, retryNonce]);
+  }, [next, retryNonce, error]);
 
   if (!session) {
     return <SeedScreen onStart={handleStart} />;
