@@ -1,5 +1,6 @@
 export function lastNLines(text: string, n: number): string {
-  void text;
-  void n;
-  throw new Error('not implemented');
+  if (text === '') return '';
+  const lines = text.split('\n');
+  if (lines.length <= n) return text;
+  return lines.slice(-n).join('\n');
 }
