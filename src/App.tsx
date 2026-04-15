@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from './state/session';
-import type { Author } from './state/types';
+import type { Author, Session } from './state/types';
 import { SeedScreen, type SeedConfig as UISeedConfig } from './ui/SeedScreen';
 import { Tape } from './ui/Tape';
 import { HumanInput } from './ui/HumanInput';
@@ -174,64 +174,62 @@ function App() {
 
   const next = session ? nextAuthor(session) : null;
 
-  // Drive AI turns (Claude or Gemini)
-  useEffect(() => {
-    if (!session) return;
-    if (next !== 'claude' && next !== 'gemini') return;
-    if (isStreamingRef.current) return;
-
-    const storageKey = next === 'claude' ? API_KEY_STORAGE : GEMINI_API_KEY_STORAGE;
-    const apiKey = (() => {
-      try {
-        return localStorage.getItem(storageKey) ?? '';
-      } catch {
-        return '';
+  // Drive AI turns imperatively. The earlier useEffect-based approach had a
+  // subtle bug: `startStreamingSegment` mutates session.segments, which
+  // changed the effect's deps and fired its cleanup → set `cancelled = true`
+  // → the in-flight stream silently completed with no state updates (no
+  // error surfaced, no rollback). Running the stream outside the effect's
+  // cancellation scope lets errors propagate normally.
+  const runAiTurn = useCallback(
+    async (author: 'claude' | 'gemini', currentSession: Session) => {
+      if (isStreamingRef.current) return;
+      const storageKey = author === 'claude' ? API_KEY_STORAGE : GEMINI_API_KEY_STORAGE;
+      const apiKey = (() => {
+        try {
+          return localStorage.getItem(storageKey) ?? '';
+        } catch {
+          return '';
+        }
+      })();
+      if (!apiKey) {
+        setError(`Missing ${author === 'claude' ? 'Anthropic' : 'Gemini'} API key. Start a new session.`);
+        return;
       }
-    })();
-    if (!apiKey) {
-      setError(`Missing ${next === 'claude' ? 'Anthropic' : 'Gemini'} API key. Start a new session.`);
-      return;
-    }
 
-    isStreamingRef.current = true;
-    const id = crypto.randomUUID();
-    const lastText = session.segments[session.segments.length - 1]?.text ?? '';
-    const ctx = lastNLines(lastText, session.foldDepth);
-    setStreamingSegmentId(id);
-    startStreamingSegment(id, next);
+      isStreamingRef.current = true;
+      const id = crypto.randomUUID();
+      const lastText = currentSession.segments[currentSession.segments.length - 1]?.text ?? '';
+      const ctx = lastNLines(lastText, currentSession.foldDepth);
+      setStreamingSegmentId(id);
+      startStreamingSegment(id, author);
 
-    const streamer = next === 'claude' ? streamClaude : streamGemini;
-    const author = next;
-
-    let cancelled = false;
-    (async () => {
+      const streamer = author === 'claude' ? streamClaude : streamGemini;
       try {
-        for await (const delta of streamer(ctx, session.toneHint, apiKey)) {
-          if (cancelled) return;
+        for await (const delta of streamer(ctx, currentSession.toneHint, apiKey)) {
           updateStreamingSegment(id, delta);
         }
       } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof Error ? err.message : `${author} streaming failed`);
-          // Roll back the empty/partial segment so the user doesn't see a
-          // stuck "TURN N // CLAUDE" card with no body and the rotation
-          // advance past the failed turn.
-          removeSegment(id);
-        }
+        setError(err instanceof Error ? err.message : `${author} streaming failed`);
+        removeSegment(id);
       } finally {
-        if (!cancelled) {
-          setStreamingSegmentId(null);
-          isStreamingRef.current = false;
-        }
+        setStreamingSegmentId(null);
+        isStreamingRef.current = false;
       }
-    })();
+    },
+    [startStreamingSegment, updateStreamingSegment, removeSegment],
+  );
 
-    return () => {
-      cancelled = true;
-    };
-    // Re-run when segment count, next author, or the retry nonce changes.
+  // Kick off AI turn when `next` rotates to claude/gemini, and on retry nonce.
+  useEffect(() => {
+    if (!session) return;
+    if (next !== 'claude' && next !== 'gemini') return;
+    void runAiTurn(next, session);
+    // We deliberately exclude `session` from deps — runAiTurn reads the
+    // current session snapshot at call time, and re-running on every session
+    // change would re-trigger mid-stream. The `next` value serves as the
+    // signal that a new AI turn is needed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.segments.length, next, retryNonce]);
+  }, [next, retryNonce]);
 
   if (!session) {
     return <SeedScreen onStart={handleStart} />;

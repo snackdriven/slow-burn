@@ -1,0 +1,51 @@
+- generic [ref=e4]:
+  - banner [ref=e5]:
+    - heading "Exquisite Corpse Machine" [level=1] [ref=e6]
+    - paragraph [ref=e7]: Feed the tape. Fold the page. Pass it on.
+  - generic [ref=e8]:
+    - generic [ref=e9]: Seed
+    - textbox "Seed" [active] [ref=e10]:
+      - /placeholder: A sentence, a fragment, a provocation...
+      - text: A ghost in the filing cabinet.
+  - generic [ref=e11]:
+    - generic [ref=e12]: Fold Depth (3 lines visible)
+    - slider "Fold Depth (3 lines visible)" [ref=e13]: "3"
+  - group "Mode" [ref=e14]:
+    - generic [ref=e15]: Mode
+    - generic [ref=e16]:
+      - generic [ref=e17]:
+        - radio "Alternating" [checked] [ref=e18]
+        - text: Alternating
+      - generic [ref=e19]:
+        - radio "Auto (Claude ↔ Gemini)" [ref=e20]
+        - text: Auto
+        - generic [ref=e21]: (Claude ↔ Gemini)
+      - generic [ref=e22]:
+        - radio "Custom (same as alternating in MVP)" [ref=e23]
+        - text: Custom
+        - generic [ref=e24]: (same as alternating in MVP)
+  - generic [ref=e25]:
+    - generic [ref=e26]: Tone
+    - combobox "Tone" [ref=e27]:
+      - option "none" [selected]
+      - option "dark"
+      - option "absurd"
+      - option "clinical"
+      - option "lyrical"
+  - generic [ref=e28]:
+    - generic [ref=e29]: Anthropic API Key
+    - textbox "Anthropic API Key" [ref=e30]:
+      - /placeholder: sk-ant-...
+      - text: sk-ant-INVALID
+  - generic [ref=e31]:
+    - generic [ref=e32]: Gemini API Key (optional — auto mode)
+    - textbox "Gemini API Key (optional — auto mode)" [ref=e33]:
+      - /placeholder: AIza...
+    - paragraph [ref=e34]: Keys stored only in your browser's localStorage. Cleared when you clear site data.
+  - generic [ref=e35]:
+    - generic [ref=e36]: Key backup
+    - paragraph [ref=e37]: Export copies both keys to a JSON file. That file is plaintext — treat it like a password. Import reads it back on another browser.
+    - generic [ref=e38]:
+      - button "Export keys" [ref=e39] [cursor=pointer]
+      - button "Import keys" [ref=e40] [cursor=pointer]
+  - button "Start the tape" [disabled] [ref=e41]
