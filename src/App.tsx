@@ -10,6 +10,7 @@ import { lastNLines } from './engine/fold';
 import { nextAuthor, rotationForMode } from './engine/rotation';
 import { streamClaude } from './engine/claude';
 import { streamGemini } from './engine/gemini';
+import { streamDemo } from './engine/demo';
 import { driftScore } from './engine/drift';
 import {
   toPlaintext,
@@ -45,7 +46,7 @@ function App() {
 
   const handleStart = (config: UISeedConfig) => {
     try {
-      localStorage.setItem(API_KEY_STORAGE, config.apiKey);
+      if (config.apiKey) localStorage.setItem(API_KEY_STORAGE, config.apiKey);
       if (config.geminiApiKey) {
         localStorage.setItem(GEMINI_API_KEY_STORAGE, config.geminiApiKey);
       }
@@ -60,8 +61,27 @@ function App() {
       mode: config.mode,
       rotation,
       toneHint: config.toneHint,
+      provider: config.provider,
     });
   };
+
+  // Hydrate SeedScreen inputs from whatever's in localStorage so returning
+  // users don't have to re-paste. Only read once on mount (values won't
+  // change during a session because keys aren't edited during play).
+  const initialApiKey = (() => {
+    try {
+      return localStorage.getItem(API_KEY_STORAGE) ?? '';
+    } catch {
+      return '';
+    }
+  })();
+  const initialGeminiApiKey = (() => {
+    try {
+      return localStorage.getItem(GEMINI_API_KEY_STORAGE) ?? '';
+    } catch {
+      return '';
+    }
+  })();
 
   const handleHumanSubmit = (text: string) => {
     setError(null);
@@ -195,15 +215,18 @@ function App() {
   const runAiTurn = useCallback(
     async (author: 'claude' | 'gemini', currentSession: Session) => {
       if (isStreamingRef.current) return;
+      const isDemo = currentSession.provider === 'demo';
       const storageKey = author === 'claude' ? API_KEY_STORAGE : GEMINI_API_KEY_STORAGE;
-      const apiKey = (() => {
-        try {
-          return localStorage.getItem(storageKey) ?? '';
-        } catch {
-          return '';
-        }
-      })();
-      if (!apiKey) {
+      const apiKey = isDemo
+        ? ''
+        : (() => {
+            try {
+              return localStorage.getItem(storageKey) ?? '';
+            } catch {
+              return '';
+            }
+          })();
+      if (!isDemo && !apiKey) {
         setError(`Missing ${author === 'claude' ? 'Anthropic' : 'Gemini'} API key. Start a new session.`);
         return;
       }
@@ -218,7 +241,11 @@ function App() {
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      const streamer = author === 'claude' ? streamClaude : streamGemini;
+      const streamer = isDemo
+        ? streamDemo
+        : author === 'claude'
+          ? streamClaude
+          : streamGemini;
       try {
         for await (const delta of streamer(ctx, currentSession.toneHint, apiKey, controller.signal)) {
           updateStreamingSegment(id, delta);
@@ -301,7 +328,13 @@ function App() {
   }, [next, retryNonce, error]);
 
   if (!session) {
-    return <SeedScreen onStart={handleStart} />;
+    return (
+      <SeedScreen
+        onStart={handleStart}
+        initialApiKey={initialApiKey}
+        initialGeminiApiKey={initialGeminiApiKey}
+      />
+    );
   }
 
   return (

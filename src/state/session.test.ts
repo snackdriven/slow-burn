@@ -10,6 +10,7 @@ const baseSeedConfig: SeedConfig = {
   mode: 'alternating',
   rotation: ['human', 'claude'],
   toneHint: 'absurd',
+  provider: 'direct',
 };
 
 describe('sessionReducer', () => {

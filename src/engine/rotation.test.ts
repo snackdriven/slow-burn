@@ -15,6 +15,7 @@ function makeSession(rotation: Author[], segmentCount: number): Session {
     mode: 'alternating',
     rotation,
     toneHint: 'none',
+    provider: 'direct',
     segments,
   };
 }

@@ -14,6 +14,7 @@ const fixture: Session = {
   mode: 'alternating',
   rotation: ['human', 'claude'],
   toneHint: 'absurd',
+  provider: 'direct',
   segments: [
     { id: '1', author: 'human', text: 'A dog barked.', createdAt: 1 },
     { id: '2', author: 'claude', text: 'The moon replied.', createdAt: 2 },

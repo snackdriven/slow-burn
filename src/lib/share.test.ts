@@ -13,6 +13,7 @@ function makeSession(overrides: Partial<Session> = {}): Session {
     mode: 'alternating',
     rotation: ['human', 'claude', 'gemini'],
     toneHint: 'dark',
+    provider: 'direct',
     segments: [
       { id: 's1', author: 'human', text: 'The door opens.', createdAt: 1 },
       { id: 's2', author: 'claude', text: 'Behind it, a hallway.', createdAt: 2 },

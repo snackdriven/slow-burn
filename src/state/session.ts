@@ -31,7 +31,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       return action.payload;
 
     case 'seed': {
-      const { seed, foldDepth, mode, rotation, toneHint } = action.payload;
+      const { seed, foldDepth, mode, rotation, toneHint, provider } = action.payload;
       const firstSegment: Segment = {
         id: newId(),
         author: 'human',
@@ -44,6 +44,7 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
         mode,
         rotation: [...rotation],
         toneHint,
+        provider,
         segments: [firstSegment],
       };
     }

@@ -1,90 +1,44 @@
-import { useRef, useState } from 'react';
-import type { Mode, Tone } from '../state/types';
-
-interface ExportedKeys {
-  anthropicApiKey?: string;
-  geminiApiKey?: string;
-}
+import { useState } from 'react';
+import type { Mode, Provider, Tone } from '../state/types';
+import { SettingsDrawer } from './SettingsDrawer';
 
 export interface SeedConfig {
   seed: string;
   foldDepth: number;
   mode: Mode;
   toneHint: Tone;
+  provider: Provider;
   apiKey: string;
   geminiApiKey: string;
 }
 
 interface Props {
   onStart: (config: SeedConfig) => void;
+  initialProvider?: Provider;
+  initialApiKey?: string;
+  initialGeminiApiKey?: string;
 }
 
-export function SeedScreen({ onStart }: Props) {
+export function SeedScreen({
+  onStart,
+  initialProvider = 'demo',
+  initialApiKey = '',
+  initialGeminiApiKey = '',
+}: Props) {
   const [seed, setSeed] = useState('');
   const [foldDepth, setFoldDepth] = useState(3);
-  const [apiKey, setApiKey] = useState('');
-  const [geminiApiKey, setGeminiApiKey] = useState('');
   const [mode, setMode] = useState<Mode>('alternating');
   const [tone, setTone] = useState<Tone>('none');
-  const [importMessage, setImportMessage] = useState<string | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [provider, setProvider] = useState<Provider>(initialProvider);
+  const [apiKey, setApiKey] = useState(initialApiKey);
+  const [geminiApiKey, setGeminiApiKey] = useState(initialGeminiApiKey);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const handleExportKeys = () => {
-    const payload: ExportedKeys = {
-      anthropicApiKey: apiKey || undefined,
-      geminiApiKey: geminiApiKey || undefined,
-    };
-    if (!payload.anthropicApiKey && !payload.geminiApiKey) {
-      setImportMessage('Nothing to export — enter at least one key first.');
-      return;
-    }
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `ecm-keys-${Date.now()}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    setImportMessage('Keys exported. Store that file like a password.');
-  };
-
-  const handleImportKeys = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const parsed = JSON.parse(text) as ExportedKeys;
-      if (
-        (parsed.anthropicApiKey !== undefined && typeof parsed.anthropicApiKey !== 'string') ||
-        (parsed.geminiApiKey !== undefined && typeof parsed.geminiApiKey !== 'string')
-      ) {
-        throw new Error('bad shape');
-      }
-      if (parsed.anthropicApiKey) setApiKey(parsed.anthropicApiKey);
-      if (parsed.geminiApiKey) setGeminiApiKey(parsed.geminiApiKey);
-      setImportMessage(
-        `Imported: ${[parsed.anthropicApiKey && 'Anthropic', parsed.geminiApiKey && 'Gemini']
-          .filter(Boolean)
-          .join(' + ') || 'nothing (empty file)'}`,
-      );
-    } catch {
-      setImportMessage('Import failed — file is not valid ecm keys JSON.');
-    } finally {
-      // Reset so selecting the same file again re-triggers change.
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
-  const needsGemini = mode === 'auto';
+  const needsAnthropic = provider === 'direct';
+  const needsGemini = provider === 'direct' && mode === 'auto';
   const canSubmit =
     seed.trim().length > 0 &&
-    apiKey.trim().length > 0 &&
+    (!needsAnthropic || apiKey.trim().length > 0) &&
     (!needsGemini || geminiApiKey.trim().length > 0);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -95,28 +49,47 @@ export function SeedScreen({ onStart }: Props) {
       foldDepth,
       mode,
       toneHint: tone,
+      provider,
       apiKey,
       geminiApiKey,
     });
   };
 
+  const providerLabel =
+    provider === 'demo' ? 'Demo mode — no keys needed' : 'Your own keys';
+
   return (
-    <div className="min-h-screen bg-stone-100 text-stone-800 font-mono p-8">
+    <div className="min-h-screen text-stone-800 font-mono p-8">
       <form
         onSubmit={handleSubmit}
-        className="max-w-2xl mx-auto space-y-6"
+        className="max-w-2xl mx-auto space-y-6 relative"
       >
-        <header className="border-b border-stone-400 pb-4">
-          <h1 className="font-serif text-4xl tracking-wide">
-            Exquisite Corpse Machine
-          </h1>
-          <p className="text-sm text-stone-600 mt-2 italic">
-            A writing tool that forgets on purpose.
-          </p>
+        <header className="border-b border-stone-400 pb-4 flex items-start justify-between">
+          <div>
+            <h1 className="font-serif text-4xl tracking-wide">
+              Exquisite Corpse Machine
+            </h1>
+            <p className="text-sm text-stone-600 mt-2 italic">
+              A writing tool that forgets on purpose.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="text-xs uppercase tracking-widest border border-stone-400 px-3 py-1 hover:bg-stone-200"
+            aria-label="Open settings"
+          >
+            ⚙ Settings
+          </button>
         </header>
 
+        <div className="text-xs text-stone-500 italic">{providerLabel}</div>
+
         <div>
-          <label htmlFor="seed" className="block text-xs uppercase tracking-wider mb-1">
+          <label
+            htmlFor="seed"
+            className="block text-xs uppercase tracking-wider mb-1"
+          >
             Seed
           </label>
           <textarea
@@ -131,7 +104,10 @@ export function SeedScreen({ onStart }: Props) {
         </div>
 
         <div>
-          <label htmlFor="foldDepth" className="block text-xs uppercase tracking-wider mb-1">
+          <label
+            htmlFor="foldDepth"
+            className="block text-xs uppercase tracking-wider mb-1"
+          >
             Fold Depth ({foldDepth} lines visible)
           </label>
           <input
@@ -166,7 +142,10 @@ export function SeedScreen({ onStart }: Props) {
                 checked={mode === 'auto'}
                 onChange={() => setMode('auto')}
               />
-              Auto <span className="text-xs text-stone-500">(Claude ↔ Gemini)</span>
+              Auto{' '}
+              <span className="text-xs text-stone-500">
+                {provider === 'demo' ? '(demo ↔ demo)' : '(Claude ↔ Gemini)'}
+              </span>
             </label>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -176,13 +155,19 @@ export function SeedScreen({ onStart }: Props) {
                 checked={mode === 'custom'}
                 onChange={() => setMode('custom')}
               />
-              Custom <span className="text-xs text-stone-500">(same as alternating in MVP)</span>
+              Custom{' '}
+              <span className="text-xs text-stone-500">
+                (same as alternating in MVP)
+              </span>
             </label>
           </div>
         </fieldset>
 
         <div>
-          <label htmlFor="tone" className="block text-xs uppercase tracking-wider mb-1">
+          <label
+            htmlFor="tone"
+            className="block text-xs uppercase tracking-wider mb-1"
+          >
             Tone
           </label>
           <select
@@ -199,72 +184,6 @@ export function SeedScreen({ onStart }: Props) {
           </select>
         </div>
 
-        <div>
-          <label htmlFor="apiKey" className="block text-xs uppercase tracking-wider mb-1">
-            Anthropic API Key
-          </label>
-          <input
-            id="apiKey"
-            type="password"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            className="w-full bg-stone-50 border border-stone-400 p-2 font-mono text-sm focus:outline-none focus:border-stone-800"
-            placeholder="sk-ant-..."
-          />
-        </div>
-
-        <div>
-          <label htmlFor="geminiApiKey" className="block text-xs uppercase tracking-wider mb-1">
-            Gemini API Key {needsGemini ? <span className="text-red-700">(required)</span> : <span className="text-stone-500">(optional — auto mode)</span>}
-          </label>
-          <input
-            id="geminiApiKey"
-            type="password"
-            value={geminiApiKey}
-            onChange={(e) => setGeminiApiKey(e.target.value)}
-            className="w-full bg-stone-50 border border-stone-400 p-2 font-mono text-sm focus:outline-none focus:border-stone-800"
-            placeholder="AIza..."
-          />
-          <p className="text-xs text-stone-600 mt-1">
-            Keys stored only in your browser's localStorage. Cleared when you clear site data.
-          </p>
-        </div>
-
-        <div className="border border-dashed border-stone-400 p-3 text-xs space-y-2">
-          <div className="uppercase tracking-wider text-stone-600">Key backup</div>
-          <p className="text-stone-600">
-            Export copies both keys to a JSON file. That file is plaintext — treat it like a
-            password. Import reads it back on another browser.
-          </p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={handleExportKeys}
-              className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
-            >
-              Export keys
-            </button>
-            <button
-              type="button"
-              onClick={handleImportKeys}
-              className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
-            >
-              Import keys
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={handleFileChange}
-              className="hidden"
-              aria-label="Import keys file"
-            />
-          </div>
-          {importMessage && (
-            <div className="text-stone-700 pt-1">{importMessage}</div>
-          )}
-        </div>
-
         <button
           type="submit"
           disabled={!canSubmit}
@@ -272,7 +191,26 @@ export function SeedScreen({ onStart }: Props) {
         >
           Begin
         </button>
+
+        {!canSubmit && provider === 'direct' && seed.trim().length > 0 && (
+          <div className="text-xs text-stone-600">
+            {needsGemini && !geminiApiKey.trim()
+              ? 'Add a Gemini key in settings, or switch to demo mode.'
+              : 'Add your Anthropic key in settings, or switch to demo mode.'}
+          </div>
+        )}
       </form>
+
+      <SettingsDrawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        provider={provider}
+        onProviderChange={setProvider}
+        apiKey={apiKey}
+        onApiKeyChange={setApiKey}
+        geminiApiKey={geminiApiKey}
+        onGeminiApiKeyChange={setGeminiApiKey}
+      />
     </div>
   );
 }
