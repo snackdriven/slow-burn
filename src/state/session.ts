@@ -10,6 +10,7 @@ export type SessionAction =
   | { type: 'appendSegment'; payload: Segment }
   | { type: 'startStreamingSegment'; payload: { id: string; author: Author } }
   | { type: 'updateStreamingSegment'; payload: { id: string; textDelta: string } }
+  | { type: 'removeSegment'; payload: { id: string } }
   | { type: 'clear' }
   | { type: 'hydrate'; payload: Session | null };
 
@@ -78,6 +79,13 @@ export function sessionReducer(state: SessionState, action: SessionAction): Sess
       return { ...state, segments: nextSegments };
     }
 
+    case 'removeSegment': {
+      if (!state) return state;
+      const nextSegments = state.segments.filter((s) => s.id !== action.payload.id);
+      if (nextSegments.length === state.segments.length) return state;
+      return { ...state, segments: nextSegments };
+    }
+
     case 'clear':
       return null;
 
@@ -133,9 +141,21 @@ export function useSession() {
     dispatch({ type: 'updateStreamingSegment', payload: { id, textDelta } });
   }, []);
 
+  const removeSegment = useCallback((id: string) => {
+    dispatch({ type: 'removeSegment', payload: { id } });
+  }, []);
+
   const clear = useCallback(() => {
     dispatch({ type: 'clear' });
   }, []);
 
-  return { session, seed, appendSegment, startStreamingSegment, updateStreamingSegment, clear };
+  return {
+    session,
+    seed,
+    appendSegment,
+    startStreamingSegment,
+    updateStreamingSegment,
+    removeSegment,
+    clear,
+  };
 }

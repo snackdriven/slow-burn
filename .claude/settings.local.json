@@ -16,7 +16,14 @@
       "Bash(gh auth:*)",
       "Bash(gh repo:*)",
       "Bash(gh secret:*)",
-      "Bash(gh run:*)"
+      "Bash(gh run:*)",
+      "Bash(ls /c/Users/bette/.env*)",
+      "Bash(ls /c/Users/bette/Desktop/*.env)",
+      "Bash(ls /c/Users/bette/Desktop/**/.env)",
+      "Bash(node -e ':*)",
+      "mcp__plugin_playwright_playwright__browser_snapshot",
+      "mcp__plugin_playwright_playwright__browser_console_messages",
+      "mcp__plugin_playwright_playwright__browser_fill_form"
     ]
   }
 }

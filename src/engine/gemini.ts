@@ -17,7 +17,16 @@ export async function* streamGemini(
     contents: [{ role: 'user', parts: [{ text: context }] }],
   });
 
+  let yielded = false;
   for await (const chunk of result.stream) {
-    yield chunk.text();
+    const text = chunk.text();
+    if (text) {
+      yielded = true;
+      yield text;
+    }
+  }
+
+  if (!yielded) {
+    throw new Error('Gemini returned no text (empty stream). Check your API key and model access.');
   }
 }

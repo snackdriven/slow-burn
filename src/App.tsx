@@ -24,10 +24,18 @@ const API_KEY_STORAGE = 'ecm:apiKey';
 const GEMINI_API_KEY_STORAGE = 'ecm:geminiApiKey';
 
 function App() {
-  const { session, seed, appendSegment, startStreamingSegment, updateStreamingSegment, clear } =
-    useSession();
+  const {
+    session,
+    seed,
+    appendSegment,
+    startStreamingSegment,
+    updateStreamingSegment,
+    removeSegment,
+    clear,
+  } = useSession();
   const [streamingSegmentId, setStreamingSegmentId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retryNonce, setRetryNonce] = useState(0);
   const isStreamingRef = useRef(false);
 
   const handleStart = (config: UISeedConfig) => {
@@ -205,6 +213,10 @@ function App() {
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : `${author} streaming failed`);
+          // Roll back the empty/partial segment so the user doesn't see a
+          // stuck "TURN N // CLAUDE" card with no body and the rotation
+          // advance past the failed turn.
+          removeSegment(id);
         }
       } finally {
         if (!cancelled) {
@@ -217,9 +229,9 @@ function App() {
     return () => {
       cancelled = true;
     };
-    // Re-run only when the segment count or author rotation changes.
+    // Re-run when segment count, next author, or the retry nonce changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session?.segments.length, next]);
+  }, [session?.segments.length, next, retryNonce]);
 
   if (!session) {
     return <SeedScreen onStart={handleStart} />;
@@ -275,30 +287,37 @@ function App() {
         </div>
       )}
 
+      {error && (
+        <div className="px-4 py-2 text-sm text-red-800 bg-red-100 border-b border-red-300 font-mono flex items-start gap-3">
+          <span className="flex-1">{error}</span>
+          {(next === 'claude' || next === 'gemini') && (
+            <button
+              type="button"
+              onClick={() => {
+                setError(null);
+                setRetryNonce((n) => n + 1);
+              }}
+              className="underline whitespace-nowrap"
+            >
+              Retry
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setError(null)}
+            className="underline whitespace-nowrap"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       <div className="flex-1 overflow-y-auto">
         <Tape
           segments={session.segments}
           streamingSegmentId={streamingSegmentId}
           foldDepth={session.foldDepth}
         />
-        {error && (
-          <div className="max-w-2xl mx-auto px-4 py-2 text-sm text-red-700 bg-red-50 border border-red-300 font-mono">
-            {error}{' '}
-            {next === 'claude' && (
-              <button
-                onClick={() => {
-                  setError(null);
-                  isStreamingRef.current = false;
-                  // bump effect by toggling: append a noop is too invasive; instead clear streaming flag
-                  // and rely on next render. If user wants retry, they can submit a turn or reload.
-                }}
-                className="underline ml-2"
-              >
-                Dismiss
-              </button>
-            )}
-          </div>
-        )}
       </div>
 
       {next === 'human' && (

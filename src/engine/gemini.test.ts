@@ -96,7 +96,7 @@ describe('streamGemini', () => {
     expect(out).toEqual(['a', 'b', 'c', 'd']);
   });
 
-  it('handles chunks with empty text gracefully', async () => {
+  it('filters empty-text chunks but still yields real ones', async () => {
     const chunks = [
       { text: () => '' },
       { text: () => 'real text' },
@@ -108,8 +108,18 @@ describe('streamGemini', () => {
     for await (const delta of streamGemini('ctx', 'none', 'k')) {
       out.push(delta);
     }
-    // Swallow nothing — yield each chunk's text, including empties.
-    expect(out).toEqual(['', 'real text', '']);
+    expect(out).toEqual(['real text']);
+  });
+
+  it('throws when all chunks are empty (zero text yielded)', async () => {
+    const chunks = [{ text: () => '' }, { text: () => '' }];
+    generateContentStreamMock.mockResolvedValue(makeStream(chunks));
+
+    await expect(async () => {
+      for await (const _ of streamGemini('ctx', 'none', 'k')) {
+        void _;
+      }
+    }).rejects.toThrow(/no text/i);
   });
 
   it('propagates errors from the SDK', async () => {

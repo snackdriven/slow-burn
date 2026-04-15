@@ -1,16 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { buildSystemPrompt } from './prompts';
 
-// Capture constructor args and stream calls.
-const streamMock = vi.fn();
+// Capture constructor args and create() calls.
+const createMock = vi.fn();
 const constructorSpy = vi.fn();
 
 vi.mock('@anthropic-ai/sdk', () => {
   class MockAnthropic {
-    public messages: { stream: typeof streamMock };
+    public messages: { create: typeof createMock };
     constructor(opts: unknown) {
       constructorSpy(opts);
-      this.messages = { stream: streamMock };
+      this.messages = { create: createMock };
     }
   }
   return { default: MockAnthropic };
@@ -29,7 +29,7 @@ function makeAsyncIterableEvents(events: unknown[]) {
 
 describe('streamClaude', () => {
   beforeEach(() => {
-    streamMock.mockReset();
+    createMock.mockReset();
     constructorSpy.mockReset();
   });
 
@@ -43,7 +43,7 @@ describe('streamClaude', () => {
       { type: 'content_block_stop', index: 0 },
       { type: 'message_stop' },
     ];
-    streamMock.mockReturnValue(makeAsyncIterableEvents(events));
+    createMock.mockResolvedValue(makeAsyncIterableEvents(events));
 
     const context = 'line one\nline two\nline three';
     const tone = 'dark' as const;
@@ -62,15 +62,31 @@ describe('streamClaude', () => {
       expect.objectContaining({ apiKey, dangerouslyAllowBrowser: true })
     );
 
-    // Verify stream call.
-    expect(streamMock).toHaveBeenCalledTimes(1);
-    const call = streamMock.mock.calls[0][0];
+    // Verify create call.
+    expect(createMock).toHaveBeenCalledTimes(1);
+    const call = createMock.mock.calls[0][0];
     expect(call.system).toBe(buildSystemPrompt('dark'));
     expect(call.model).toBe('claude-sonnet-4-6');
     expect(call.max_tokens).toBe(1024);
+    expect(call.stream).toBe(true);
     expect(call.messages).toEqual([
       { role: 'user', content: context },
     ]);
+  });
+
+  it('throws when stream yields no text', async () => {
+    const events = [
+      { type: 'message_start' },
+      { type: 'content_block_stop', index: 0 },
+      { type: 'message_stop' },
+    ];
+    createMock.mockResolvedValue(makeAsyncIterableEvents(events));
+
+    await expect(async () => {
+      for await (const _ of streamClaude('ctx', 'none', 'k')) {
+        void _;
+      }
+    }).rejects.toThrow(/no text/i);
   });
 
   it('ignores non-text_delta events', async () => {
@@ -79,7 +95,7 @@ describe('streamClaude', () => {
       { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'only this' } },
       { type: 'ping' },
     ];
-    streamMock.mockReturnValue(makeAsyncIterableEvents(events));
+    createMock.mockResolvedValue(makeAsyncIterableEvents(events));
 
     const out: string[] = [];
     for await (const delta of streamClaude('ctx', 'none', 'k')) {
