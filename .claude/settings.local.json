@@ -12,7 +12,11 @@
       "Bash(git rm:*)",
       "Bash(npx playwright:*)",
       "Bash(npx tsc:*)",
-      "Bash(npx wrangler:*)"
+      "Bash(npx wrangler:*)",
+      "Bash(gh auth:*)",
+      "Bash(gh repo:*)",
+      "Bash(gh secret:*)",
+      "Bash(gh run:*)"
     ]
   }
 }

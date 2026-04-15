@@ -16,10 +16,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      # Use `npm install` (not `npm ci`) to tolerate optional-dep platform
+      # drift between Windows/macOS/Linux lockfile generation.
+      - run: npm install --prefer-offline --no-audit --no-fund
 
       - run: npm run test:run
 
