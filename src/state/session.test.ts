@@ -1,14 +1,15 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { sessionReducer, initialState, useSession, STORAGE_KEY } from './session';
+import type { SeedConfig } from './session';
 import type { Session, Segment } from './types';
 
-const baseSeedConfig = {
+const baseSeedConfig: SeedConfig = {
   seed: 'A dog barked at the moon.',
-  foldDepth: 3 as const,
-  mode: 'alternating' as const,
-  rotation: ['human', 'claude'] as const,
-  toneHint: 'absurd' as const,
+  foldDepth: 3,
+  mode: 'alternating',
+  rotation: ['human', 'claude'],
+  toneHint: 'absurd',
 };
 
 describe('sessionReducer', () => {
