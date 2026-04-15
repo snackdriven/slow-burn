@@ -77,6 +77,42 @@ describe('SeedScreen', () => {
     });
   });
 
+  it('import populates key fields from a valid JSON file', async () => {
+    render(<SeedScreen onStart={vi.fn()} />);
+    const fileInput = screen.getByLabelText(/import keys file/i) as HTMLInputElement;
+    const payload = JSON.stringify({
+      anthropicApiKey: 'sk-ant-imported',
+      geminiApiKey: 'AIza-imported',
+    });
+    const file = new File([payload], 'keys.json', { type: 'application/json' });
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    fireEvent.change(fileInput);
+
+    await screen.findByText(/imported.*anthropic.*gemini/i);
+    expect(
+      (screen.getByLabelText(/anthropic api key/i) as HTMLInputElement).value,
+    ).toBe('sk-ant-imported');
+    expect(
+      (screen.getByLabelText(/gemini api key/i) as HTMLInputElement).value,
+    ).toBe('AIza-imported');
+  });
+
+  it('import shows error for invalid JSON file', async () => {
+    render(<SeedScreen onStart={vi.fn()} />);
+    const fileInput = screen.getByLabelText(/import keys file/i) as HTMLInputElement;
+    const file = new File(['not json'], 'bad.json', { type: 'application/json' });
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    fireEvent.change(fileInput);
+
+    await screen.findByText(/import failed/i);
+  });
+
+  it('export button prompts when no keys are entered', () => {
+    render(<SeedScreen onStart={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /export keys/i }));
+    expect(screen.getByText(/nothing to export/i)).toBeInTheDocument();
+  });
+
   it('enables Phase 2 modes and Phase 4 tones', () => {
     render(<SeedScreen onStart={vi.fn()} />);
     const autoRadio = screen.getByRole('radio', { name: /auto/i }) as HTMLInputElement;

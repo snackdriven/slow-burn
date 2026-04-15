@@ -1,5 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Mode, Tone } from '../state/types';
+
+interface ExportedKeys {
+  anthropicApiKey?: string;
+  geminiApiKey?: string;
+}
 
 export interface SeedConfig {
   seed: string;
@@ -21,6 +26,60 @@ export function SeedScreen({ onStart }: Props) {
   const [geminiApiKey, setGeminiApiKey] = useState('');
   const [mode, setMode] = useState<Mode>('alternating');
   const [tone, setTone] = useState<Tone>('none');
+  const [importMessage, setImportMessage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleExportKeys = () => {
+    const payload: ExportedKeys = {
+      anthropicApiKey: apiKey || undefined,
+      geminiApiKey: geminiApiKey || undefined,
+    };
+    if (!payload.anthropicApiKey && !payload.geminiApiKey) {
+      setImportMessage('Nothing to export — enter at least one key first.');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ecm-keys-${Date.now()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    setImportMessage('Keys exported. Store that file like a password.');
+  };
+
+  const handleImportKeys = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as ExportedKeys;
+      if (
+        (parsed.anthropicApiKey !== undefined && typeof parsed.anthropicApiKey !== 'string') ||
+        (parsed.geminiApiKey !== undefined && typeof parsed.geminiApiKey !== 'string')
+      ) {
+        throw new Error('bad shape');
+      }
+      if (parsed.anthropicApiKey) setApiKey(parsed.anthropicApiKey);
+      if (parsed.geminiApiKey) setGeminiApiKey(parsed.geminiApiKey);
+      setImportMessage(
+        `Imported: ${[parsed.anthropicApiKey && 'Anthropic', parsed.geminiApiKey && 'Gemini']
+          .filter(Boolean)
+          .join(' + ') || 'nothing (empty file)'}`,
+      );
+    } catch {
+      setImportMessage('Import failed — file is not valid ecm keys JSON.');
+    } finally {
+      // Reset so selecting the same file again re-triggers change.
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   const needsGemini = mode === 'auto';
   const canSubmit =
@@ -169,6 +228,41 @@ export function SeedScreen({ onStart }: Props) {
           <p className="text-xs text-stone-600 mt-1">
             Keys stored only in your browser's localStorage. Cleared when you clear site data.
           </p>
+        </div>
+
+        <div className="border border-dashed border-stone-400 p-3 text-xs space-y-2">
+          <div className="uppercase tracking-wider text-stone-600">Key backup</div>
+          <p className="text-stone-600">
+            Export copies both keys to a JSON file. That file is plaintext — treat it like a
+            password. Import reads it back on another browser.
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleExportKeys}
+              className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
+            >
+              Export keys
+            </button>
+            <button
+              type="button"
+              onClick={handleImportKeys}
+              className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
+            >
+              Import keys
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileChange}
+              className="hidden"
+              aria-label="Import keys file"
+            />
+          </div>
+          {importMessage && (
+            <div className="text-stone-700 pt-1">{importMessage}</div>
+          )}
         </div>
 
         <button
