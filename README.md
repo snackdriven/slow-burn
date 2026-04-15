@@ -1,18 +1,18 @@
 # Exquisite Corpse Machine
 
-A generative storytelling / ideation tool inspired by the surrealist parlor game. Seed it with a fragment. The AI continues it. Then you continue from the AI's version without seeing your original. Loop. Watch what it becomes.
+A drift-focused writing toy. You drop in a sentence. The AI picks up from it. You pick up from the AI's version, but you only see the last few lines — not your own original. Loop. See what the thing becomes.
 
-**Not a writing assistant. A mutation engine.**
+It's not a writing assistant. It's a mutation engine.
 
 ## The point
 
-Most AI writing tools optimize for coherence — they try to maintain your voice, your intent, your direction. This one does the opposite.
+Most AI writing tools try to hold onto your voice, your intent, your through-line. This one does the opposite.
 
-**Drift is a feature, not a bug.**
+Drift is a feature, not a bug.
 
-The further from your original seed the output gets, the more interesting the session. If someone proposes a change that makes the AI "remember the full context" or "stay on topic," push back — that collapses the whole thing to a generic chatbot.
+The further the tape gets from your original seed, the more interesting the session. If someone proposes a change that makes the AI "remember the full context" or "stay on topic," push back. That turns the whole thing back into a regular chatbot.
 
-The fold — showing each contributor only the last N lines of the previous segment — is the entire point. It is enforced at the engine boundary (`src/engine/claude.ts`, `src/engine/gemini.ts`) so it cannot leak by construction.
+The fold (each contributor sees only the last N lines of the previous segment) is the whole idea. It's enforced at the engine boundary in `src/engine/claude.ts` and `src/engine/gemini.ts`, so it can't leak by construction.
 
 ## Run
 
@@ -22,20 +22,20 @@ npm run dev
 ```
 
 Bring your own keys:
-- Anthropic API key (required) — https://console.anthropic.com
-- Gemini API key (optional, needed for auto mode) — https://aistudio.google.com/apikey
+- Anthropic API key, required. https://console.anthropic.com
+- Gemini API key, only needed for auto mode. https://aistudio.google.com/apikey
 
-Keys live in `localStorage` only.
+Keys live in `localStorage` and nowhere else.
 
 ## Features
 
-- **Seed + fold** — configurable 1–5 line fold depth
-- **Modes** — alternating (you/Claude), auto (Claude ↔ Gemini), custom
-- **Tones** — none / dark / absurd / clinical / lyrical
-- **Drift meter** — Jaccard-similarity signal bar; green→amber→red as the tape strays from the seed
-- **Mutation timeline** — sparkline of per-turn drift, click a spike to jump to that segment
-- **Exports** — copy plaintext, download JSON, styled tape HTML, annotated mutation report HTML
-- **Share links** — gzip + base64url encoded session in URL fragment (≤30KB)
+- Seed + configurable fold depth, 1 to 5 lines
+- Three modes: alternating (you/Claude), auto (Claude ↔ Gemini), custom
+- Five tones: none, dark, absurd, clinical, lyrical
+- Drift meter using Jaccard similarity. Green, amber, red as the tape strays from the seed
+- Mutation timeline. Sparkline of per-turn drift, click a spike to jump to that segment
+- Exports: plaintext copy, JSON download, styled tape HTML, annotated mutation report HTML
+- Share links: gzip + base64url encoded session in the URL fragment, cap 30KB
 
 ## Test
 
@@ -56,15 +56,15 @@ src/
 └── App.tsx        turn-loop glue
 ```
 
-The engine is pure and tested. The UI is pure presentational. `App.tsx` is the only glue.
+Engine is pure and tested. UI is presentational only. `App.tsx` is the one place everything glues together. If you find yourself putting logic anywhere else, stop.
 
 ## Deployment
 
-Static build to any host:
+Static build, drop anywhere:
 
 ```bash
 npm run build
-# upload dist/ to tools.snackdriven.com/corpse (or wherever)
+# upload dist/ to your host (mine is tools.snackdriven.com/ecm)
 ```
 
-No backend. No server state.
+No backend. No server state. Nothing to run.
