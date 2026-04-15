@@ -11,7 +11,8 @@
       "Bash(npm run:*)",
       "Bash(git rm:*)",
       "Bash(npx playwright:*)",
-      "Bash(npx tsc:*)"
+      "Bash(npx tsc:*)",
+      "Bash(npx wrangler:*)"
     ]
   }
 }
