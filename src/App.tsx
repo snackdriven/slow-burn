@@ -23,6 +23,7 @@ import { encodeSessionToFragment, decodeFragmentToSession } from './lib/share';
 
 const API_KEY_STORAGE = 'ecm:apiKey';
 const GEMINI_API_KEY_STORAGE = 'ecm:geminiApiKey';
+const POLLINATIONS_TOKEN_STORAGE = 'ecm:pollinationsToken';
 
 function App() {
   const {
@@ -49,6 +50,12 @@ function App() {
       if (config.apiKey) localStorage.setItem(API_KEY_STORAGE, config.apiKey);
       if (config.geminiApiKey) {
         localStorage.setItem(GEMINI_API_KEY_STORAGE, config.geminiApiKey);
+      }
+      if (config.pollinationsToken) {
+        localStorage.setItem(POLLINATIONS_TOKEN_STORAGE, config.pollinationsToken);
+      } else {
+        // Clear a previously-set token if the user blanked the field out.
+        localStorage.removeItem(POLLINATIONS_TOKEN_STORAGE);
       }
     } catch {
       // ignore
@@ -78,6 +85,13 @@ function App() {
   const initialGeminiApiKey = (() => {
     try {
       return localStorage.getItem(GEMINI_API_KEY_STORAGE) ?? '';
+    } catch {
+      return '';
+    }
+  })();
+  const initialPollinationsToken = (() => {
+    try {
+      return localStorage.getItem(POLLINATIONS_TOKEN_STORAGE) ?? '';
     } catch {
       return '';
     }
@@ -333,6 +347,7 @@ function App() {
         onStart={handleStart}
         initialApiKey={initialApiKey}
         initialGeminiApiKey={initialGeminiApiKey}
+        initialPollinationsToken={initialPollinationsToken}
       />
     );
   }

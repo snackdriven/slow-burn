@@ -26,7 +26,13 @@
       "mcp__plugin_playwright_playwright__browser_fill_form",
       "mcp__plugin_playwright_playwright__browser_press_key",
       "Skill(humanizer)",
-      "Skill(humanizer:*)"
+      "Skill(humanizer:*)",
+      "Bash(curl -s https://text.pollinations.ai/models)",
+      "Bash(curl -s -X POST https://text.pollinations.ai/openai -H \"Content-Type: application/json\" -d '{\"model\":\"openai-fast\",\"messages\":[{\"role\":\"system\",\"content\":\"You continue a piece of creative writing from exactly where the user left off. Output only the continuation — no reasoning, no preamble. 3-6 sentences.\"},{\"role\":\"user\",\"content\":\"The last QA report before the launch said everything was fine. It was not fine.\"}],\"max_tokens\":300}')",
+      "mcp__Claude_in_Chrome__tabs_context_mcp",
+      "mcp__Claude_in_Chrome__navigate",
+      "mcp__Claude_in_Chrome__computer",
+      "WebSearch"
     ]
   }
 }

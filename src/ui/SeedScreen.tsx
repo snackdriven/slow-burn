@@ -10,6 +10,7 @@ export interface SeedConfig {
   provider: Provider;
   apiKey: string;
   geminiApiKey: string;
+  pollinationsToken: string;
 }
 
 interface Props {
@@ -17,6 +18,7 @@ interface Props {
   initialProvider?: Provider;
   initialApiKey?: string;
   initialGeminiApiKey?: string;
+  initialPollinationsToken?: string;
 }
 
 export function SeedScreen({
@@ -24,6 +26,7 @@ export function SeedScreen({
   initialProvider = 'demo',
   initialApiKey = '',
   initialGeminiApiKey = '',
+  initialPollinationsToken = '',
 }: Props) {
   const [seed, setSeed] = useState('');
   const [foldDepth, setFoldDepth] = useState(3);
@@ -32,6 +35,7 @@ export function SeedScreen({
   const [provider, setProvider] = useState<Provider>(initialProvider);
   const [apiKey, setApiKey] = useState(initialApiKey);
   const [geminiApiKey, setGeminiApiKey] = useState(initialGeminiApiKey);
+  const [pollinationsToken, setPollinationsToken] = useState(initialPollinationsToken);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const needsAnthropic = provider === 'direct';
@@ -52,6 +56,7 @@ export function SeedScreen({
       provider,
       apiKey,
       geminiApiKey,
+      pollinationsToken,
     });
   };
 
@@ -210,6 +215,8 @@ export function SeedScreen({
         onApiKeyChange={setApiKey}
         geminiApiKey={geminiApiKey}
         onGeminiApiKeyChange={setGeminiApiKey}
+        pollinationsToken={pollinationsToken}
+        onPollinationsTokenChange={setPollinationsToken}
       />
     </div>
   );

@@ -15,6 +15,8 @@ interface Props {
   onApiKeyChange: (v: string) => void;
   geminiApiKey: string;
   onGeminiApiKeyChange: (v: string) => void;
+  pollinationsToken: string;
+  onPollinationsTokenChange: (v: string) => void;
 }
 
 export function SettingsDrawer({
@@ -26,6 +28,8 @@ export function SettingsDrawer({
   onApiKeyChange,
   geminiApiKey,
   onGeminiApiKeyChange,
+  pollinationsToken,
+  onPollinationsTokenChange,
 }: Props) {
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -136,7 +140,8 @@ export function SettingsDrawer({
                 <div>
                   <div>Demo</div>
                   <div className="text-xs text-stone-600">
-                    Free public proxy, no key needed. Quality varies.
+                    Free public proxy. Add a Pollinations token below for
+                    better models; leave blank for anonymous tier.
                   </div>
                 </div>
               </label>
@@ -158,6 +163,51 @@ export function SettingsDrawer({
               </label>
             </div>
           </section>
+
+          {provider === 'demo' && (
+            <section>
+              <label
+                htmlFor="drawer-pollinationsToken"
+                className="block text-xs uppercase tracking-widest mb-1"
+              >
+                Pollinations Token
+                <span className="ml-1 text-stone-500 normal-case tracking-normal">
+                  (optional, publishable <code>pk_</code> only)
+                </span>
+              </label>
+              <input
+                id="drawer-pollinationsToken"
+                type="password"
+                value={pollinationsToken}
+                onChange={(e) => onPollinationsTokenChange(e.target.value)}
+                className="w-full bg-stone-50 border border-stone-400 p-2 font-mono text-sm"
+                placeholder="pk_..."
+              />
+              <p className="text-xs text-stone-600 mt-1">
+                Free. Get one at{' '}
+                <a
+                  href="https://auth.pollinations.ai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  auth.pollinations.ai
+                </a>{' '}
+                → GitHub login → create key at{' '}
+                <a
+                  href="https://enter.pollinations.ai"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline"
+                >
+                  enter.pollinations.ai
+                </a>
+                . Gives you stronger models (GPT-4o-mini etc) instead of the
+                anonymous GPT-OSS-20B. Never use a <code>sk_</code> secret key
+                here — it will be visible in your browser.
+              </p>
+            </section>
+          )}
 
           {provider === 'direct' && (
             <>
