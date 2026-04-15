@@ -26,7 +26,7 @@ export function Tape({ segments, streamingSegmentId, foldDepth }: Props) {
           const isSeed = i === 0;
           const turnNumber = i; // seed = 0, first turn = 1...
           return (
-            <div key={segment.id}>
+            <div key={segment.id} data-segment-id={segment.id}>
               <SegmentCard
                 segment={segment}
                 distanceFromNewest={distance}

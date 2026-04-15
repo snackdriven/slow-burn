@@ -5,6 +5,7 @@ import { SeedScreen, type SeedConfig as UISeedConfig } from './ui/SeedScreen';
 import { Tape } from './ui/Tape';
 import { HumanInput } from './ui/HumanInput';
 import { DriftMeter } from './ui/DriftMeter';
+import { MutationTimeline } from './ui/MutationTimeline';
 import { lastNLines } from './engine/fold';
 import { nextAuthor, rotationForMode } from './engine/rotation';
 import { streamClaude } from './engine/claude';
@@ -17,6 +18,7 @@ import {
   toStyledHTML,
   type MutationReportEntry,
 } from './lib/export';
+import { encodeSessionToFragment, decodeFragmentToSession } from './lib/share';
 
 const API_KEY_STORAGE = 'ecm:apiKey';
 const GEMINI_API_KEY_STORAGE = 'ecm:geminiApiKey';
@@ -105,6 +107,56 @@ function App() {
     if (!session) return;
     downloadBlob(toStyledHTML(session), 'text/html', 'tape.html');
   };
+
+  const handleShareLink = async () => {
+    if (!session) return;
+    try {
+      const fragment = await encodeSessionToFragment(session);
+      const url = `${window.location.origin}${window.location.pathname}#${fragment}`;
+      await navigator.clipboard.writeText(url);
+      setError('Share link copied to clipboard.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not build share link.');
+    }
+  };
+
+  const handleSelectSegment = (segmentId: string) => {
+    const el = document.querySelector(`[data-segment-id="${segmentId}"]`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const driftPoints = useMemo(() => {
+    if (!session) return [];
+    return session.segments.map((segment, i) => ({
+      segmentId: segment.id,
+      turnNumber: i,
+      score: i === 0 ? 0 : driftScore(segment.text, session.seed),
+    }));
+  }, [session]);
+
+  // Hydrate from URL fragment on first mount (only when no existing session).
+  useEffect(() => {
+    if (session) return;
+    const raw = window.location.hash.replace(/^#/, '');
+    if (!raw) return;
+    let cancelled = false;
+    (async () => {
+      const loaded = await decodeFragmentToSession(raw);
+      if (cancelled || !loaded) return;
+      try {
+        localStorage.setItem('ecm:session:v1', JSON.stringify(loaded));
+      } catch {
+        // ignore
+      }
+      history.replaceState(null, '', window.location.pathname);
+      window.location.reload();
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Only run on first mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const latestDrift = useMemo(() => {
     if (!session || session.segments.length < 2) return 0;
@@ -204,12 +256,24 @@ function App() {
           Mutation report
         </button>
         <button
+          onClick={handleShareLink}
+          className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
+        >
+          Share link
+        </button>
+        <button
           onClick={handleNewSession}
           className="px-3 py-1 border border-stone-400 hover:bg-stone-200 uppercase tracking-widest"
         >
           New
         </button>
       </div>
+
+      {driftPoints.length > 1 && (
+        <div className="px-2 py-1 border-b border-stone-300 bg-stone-50">
+          <MutationTimeline points={driftPoints} onSelectSegment={handleSelectSegment} />
+        </div>
+      )}
 
       <div className="flex-1 overflow-y-auto">
         <Tape
