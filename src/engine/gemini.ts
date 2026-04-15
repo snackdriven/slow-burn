@@ -5,7 +5,8 @@ import { buildSystemPrompt } from './prompts';
 export async function* streamGemini(
   context: string,
   tone: Tone,
-  apiKey: string
+  apiKey: string,
+  signal?: AbortSignal,
 ): AsyncIterable<string> {
   const genAI = new GoogleGenerativeAI(apiKey);
   const model = genAI.getGenerativeModel({
@@ -13,9 +14,12 @@ export async function* streamGemini(
     systemInstruction: buildSystemPrompt(tone),
   });
 
-  const result = await model.generateContentStream({
-    contents: [{ role: 'user', parts: [{ text: context }] }],
-  });
+  const result = await model.generateContentStream(
+    {
+      contents: [{ role: 'user', parts: [{ text: context }] }],
+    },
+    signal ? { signal } : undefined,
+  );
 
   let yielded = false;
   for await (const chunk of result.stream) {

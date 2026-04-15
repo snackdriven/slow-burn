@@ -36,7 +36,12 @@ function App() {
   const [streamingSegmentId, setStreamingSegmentId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [attemptCount, setAttemptCount] = useState(0);
   const isStreamingRef = useRef(false);
+  const retryTimerRef = useRef<number | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const MAX_AUTO_RETRIES = 3;
 
   const handleStart = (config: UISeedConfig) => {
     try {
@@ -60,6 +65,7 @@ function App() {
 
   const handleHumanSubmit = (text: string) => {
     setError(null);
+    setAttemptCount(0);
     appendSegment({
       id: crypto.randomUUID(),
       author: 'human',
@@ -69,7 +75,13 @@ function App() {
   };
 
   const handleNewSession = () => {
+    if (retryTimerRef.current !== null) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    abortInFlight();
     setError(null);
+    setAttemptCount(0);
     setStreamingSegmentId(null);
     isStreamingRef.current = false;
     clear();
@@ -203,21 +215,78 @@ function App() {
       setStreamingSegmentId(id);
       startStreamingSegment(id, author);
 
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       const streamer = author === 'claude' ? streamClaude : streamGemini;
       try {
-        for await (const delta of streamer(ctx, currentSession.toneHint, apiKey)) {
+        for await (const delta of streamer(ctx, currentSession.toneHint, apiKey, controller.signal)) {
           updateStreamingSegment(id, delta);
         }
+        // Success — reset retry counter.
+        setAttemptCount(0);
       } catch (err) {
-        setError(err instanceof Error ? err.message : `${author} streaming failed`);
+        // If we aborted intentionally, treat as a silent cancel — no error UI,
+        // no retry, no empty segment left behind.
+        if (controller.signal.aborted) {
+          removeSegment(id);
+          return;
+        }
+        const message = err instanceof Error ? err.message : `${author} streaming failed`;
         removeSegment(id);
+
+        // Detect non-retryable errors (auth/config/quota — 4xx). The SDK
+        // serializes errors like `401 {"type":"error",...}`, so we sniff the
+        // prefix. 5xx or network errors get auto-retried with backoff.
+        const is4xx = /^4\d\d\b/.test(message);
+        const nextAttempt = attemptCount + 1;
+
+        if (!is4xx && nextAttempt < MAX_AUTO_RETRIES) {
+          const backoffMs = 500 * Math.pow(3, attemptCount); // 500ms, 1.5s, 4.5s
+          setError(`${message} — retrying (attempt ${nextAttempt}/${MAX_AUTO_RETRIES})…`);
+          setAttemptCount(nextAttempt);
+          retryTimerRef.current = window.setTimeout(() => {
+            setError(null);
+            setRetryNonce((n) => n + 1);
+          }, backoffMs);
+        } else if (is4xx) {
+          setError(`${message} — check your API key. Auto-retry skipped.`);
+          setAttemptCount(0);
+        } else {
+          setError(`${message} — gave up after ${MAX_AUTO_RETRIES} attempts.`);
+          setAttemptCount(0);
+        }
       } finally {
         setStreamingSegmentId(null);
         isStreamingRef.current = false;
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
       }
     },
-    [startStreamingSegment, updateStreamingSegment, removeSegment],
+    [startStreamingSegment, updateStreamingSegment, removeSegment, attemptCount],
   );
+
+  const abortInFlight = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+      abortControllerRef.current = null;
+    }
+  }, []);
+
+  // Cancel pending retry timer + in-flight fetch on unmount.
+  useEffect(() => {
+    return () => {
+      if (retryTimerRef.current !== null) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
+    };
+  }, []);
 
   // Kick off AI turn when `next` rotates to claude/gemini, and on retry nonce.
   // Guarded by `error`: if the previous attempt failed, require an explicit
@@ -293,6 +362,7 @@ function App() {
               type="button"
               onClick={() => {
                 setError(null);
+                setAttemptCount(0);
                 setRetryNonce((n) => n + 1);
               }}
               className="underline whitespace-nowrap"

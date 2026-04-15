@@ -1,0 +1,26 @@
+- generic [ref=e3]:
+  - generic [ref=e4]:
+    - generic [ref=e18]: DRIFT 100%
+    - button "Copy" [ref=e19] [cursor=pointer]
+    - button "JSON" [ref=e20] [cursor=pointer]
+    - button "Tape HTML" [ref=e21] [cursor=pointer]
+    - button "Mutation report" [ref=e22] [cursor=pointer]
+    - button "Share link" [ref=e23] [cursor=pointer]
+    - button "New" [ref=e24] [cursor=pointer]
+  - generic [ref=e26]:
+    - generic [ref=e27]: MUTATION TIMELINE
+    - generic [ref=e28]:
+      - 'button "Turn 0: drift 0%" [ref=e29] [cursor=pointer]'
+      - 'button "Turn 1: drift 100%" [ref=e30] [cursor=pointer]'
+  - generic [ref=e33]:
+    - generic [ref=e34]:
+      - article [ref=e35]:
+        - generic [ref=e36]: SEED // YOU
+        - generic [ref=e37]: A ghost in the filing cabinet.
+      - generic [ref=e40]: ▼ FOLD (3 lines visible)
+    - article [ref=e43]:
+      - generic [ref=e44]: TURN 1 // CLAUDE
+  - generic [ref=e45]:
+    - generic [ref=e47]: Visible through the fold (3 lines)
+    - textbox "Add your line. The next contributor only sees the last few." [active] [ref=e48]
+    - button "Pass to next contributor" [ref=e49] [cursor=pointer]

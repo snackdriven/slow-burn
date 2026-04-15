@@ -1,0 +1,16 @@
+- generic [ref=e42]:
+  - generic [ref=e43]:
+    - generic [ref=e57]: DRIFT 0%
+    - button "Copy" [ref=e58] [cursor=pointer]
+    - button "JSON" [ref=e59] [cursor=pointer]
+    - button "Tape HTML" [ref=e60] [cursor=pointer]
+    - button "Mutation report" [ref=e61] [cursor=pointer]
+    - button "Share link" [ref=e62] [cursor=pointer]
+    - button "New" [ref=e63] [cursor=pointer]
+  - generic [ref=e64]:
+    - generic [ref=e65]: "401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"invalid x-api-key\"},\"request_id\":\"req_011Ca66QN5HBAN6XrbVEJkKu\"}"
+    - button "Retry" [ref=e66] [cursor=pointer]
+    - button "Dismiss" [ref=e67] [cursor=pointer]
+  - article [ref=e72]:
+    - generic [ref=e73]: SEED // YOU
+    - generic [ref=e74]: test

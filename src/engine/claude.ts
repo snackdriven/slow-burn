@@ -5,7 +5,8 @@ import { buildSystemPrompt } from './prompts';
 export async function* streamClaude(
   context: string,
   tone: Tone,
-  apiKey: string
+  apiKey: string,
+  signal?: AbortSignal,
 ): AsyncIterable<string> {
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
 
@@ -13,13 +14,16 @@ export async function* streamClaude(
   // underlying fetch throws on HTTP errors. `messages.stream()` wraps errors
   // in event handlers and can silently close on a 401, which hides the
   // failure from callers. We want errors to propagate.
-  const stream = await client.messages.create({
-    model: 'claude-sonnet-4-6',
-    max_tokens: 1024,
-    system: buildSystemPrompt(tone),
-    messages: [{ role: 'user', content: context }],
-    stream: true,
-  });
+  const stream = await client.messages.create(
+    {
+      model: 'claude-sonnet-4-6',
+      max_tokens: 1024,
+      system: buildSystemPrompt(tone),
+      messages: [{ role: 'user', content: context }],
+      stream: true,
+    },
+    signal ? { signal } : undefined,
+  );
 
   let yielded = false;
   for await (const event of stream) {
