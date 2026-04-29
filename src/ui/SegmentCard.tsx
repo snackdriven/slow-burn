@@ -27,10 +27,10 @@ export function SegmentCard({
 
   return (
     <article
-      className="ecm-aged border border-stone-400/70 bg-stone-50/60 p-4 font-mono text-sm text-stone-800 shadow-sm"
+      className="slow-burn-aged border border-stone-400/70 bg-stone-50/60 p-4 font-mono text-sm text-stone-800 shadow-sm"
       style={
         {
-          '--ecm-distance': distanceFromNewest,
+          '--slow-burn-distance': distanceFromNewest,
           transition: 'filter 400ms ease, opacity 400ms ease',
         } as React.CSSProperties
       }
@@ -43,7 +43,7 @@ export function SegmentCard({
         {isStreaming && (
           <span
             data-testid="stream-cursor"
-            className="ecm-cursor bg-stone-800 h-4 ml-0.5 align-middle"
+            className="slow-burn-cursor bg-stone-800 h-4 ml-0.5 align-middle"
             aria-hidden
           />
         )}

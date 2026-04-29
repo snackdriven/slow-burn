@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// base: '/ecm/' so assets resolve when deployed to tooling.snackdriven.com/ecm
+// base: '/slow-burn/' so assets resolve when deployed to tooling.snackdriven.com/slow-burn
 export default defineConfig({
   plugins: [react()],
-  base: '/ecm/',
+  base: '/slow-burn/',
 })

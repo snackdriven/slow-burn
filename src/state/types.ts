@@ -1,9 +1,9 @@
-export type Author = 'human' | 'claude' | 'gemini';
+export type Author = 'human' | 'claude' | 'gemini' | 'ollama';
 export type Mode = 'alternating' | 'auto' | 'custom';
 export type Tone = 'dark' | 'absurd' | 'clinical' | 'lyrical' | 'none';
-/** 'demo' routes all AI turns through the free Pollinations proxy. 'direct'
- *  uses the real Claude/Gemini APIs with user-supplied keys. */
-export type Provider = 'demo' | 'direct';
+/** 'direct' uses Claude/Gemini APIs with user-supplied keys. 'local' routes
+ *  all AI turns through a local Ollama instance at localhost:11434. */
+export type Provider = 'direct' | 'local';
 
 export interface Segment {
   id: string;

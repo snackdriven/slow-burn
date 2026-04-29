@@ -1,7 +1,7 @@
 import { useEffect, useReducer, useRef, useCallback } from 'react';
 import type { Author, Segment, Session } from './types';
 
-export const STORAGE_KEY = 'ecm:session:v1';
+export const STORAGE_KEY = 'slow-burn:session:v1';
 
 export type SeedConfig = Omit<Session, 'segments'>;
 

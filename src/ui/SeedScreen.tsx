@@ -10,7 +10,7 @@ export interface SeedConfig {
   provider: Provider;
   apiKey: string;
   geminiApiKey: string;
-  pollinationsToken: string;
+  ollamaModel: string;
 }
 
 interface Props {
@@ -18,15 +18,15 @@ interface Props {
   initialProvider?: Provider;
   initialApiKey?: string;
   initialGeminiApiKey?: string;
-  initialPollinationsToken?: string;
+  initialOllamaModel?: string;
 }
 
 export function SeedScreen({
   onStart,
-  initialProvider = 'demo',
+  initialProvider = 'local',
   initialApiKey = '',
   initialGeminiApiKey = '',
-  initialPollinationsToken = '',
+  initialOllamaModel = 'gemma3:latest',
 }: Props) {
   const [seed, setSeed] = useState('');
   const [foldDepth, setFoldDepth] = useState(3);
@@ -35,7 +35,7 @@ export function SeedScreen({
   const [provider, setProvider] = useState<Provider>(initialProvider);
   const [apiKey, setApiKey] = useState(initialApiKey);
   const [geminiApiKey, setGeminiApiKey] = useState(initialGeminiApiKey);
-  const [pollinationsToken, setPollinationsToken] = useState(initialPollinationsToken);
+  const [ollamaModel, setOllamaModel] = useState(initialOllamaModel);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const needsAnthropic = provider === 'direct';
@@ -56,12 +56,14 @@ export function SeedScreen({
       provider,
       apiKey,
       geminiApiKey,
-      pollinationsToken,
+      ollamaModel,
     });
   };
 
   const providerLabel =
-    provider === 'demo' ? 'Demo mode — no keys needed' : 'Your own keys';
+    provider === 'local'
+      ? `Local Ollama — ${ollamaModel}`
+      : 'Your own keys';
 
   return (
     <div className="min-h-screen text-stone-800 font-mono p-8">
@@ -72,7 +74,7 @@ export function SeedScreen({
         <header className="border-b border-stone-400 pb-4 flex items-start justify-between">
           <div>
             <h1 className="font-serif text-4xl tracking-wide">
-              Exquisite Corpse Machine
+              Slow Burn
             </h1>
             <p className="text-sm text-stone-600 mt-2 italic">
               A writing tool that forgets on purpose.
@@ -149,7 +151,7 @@ export function SeedScreen({
               />
               Auto{' '}
               <span className="text-xs text-stone-500">
-                {provider === 'demo' ? '(demo ↔ demo)' : '(Claude ↔ Gemini)'}
+                {provider === 'local' ? '(Ollama loop)' : '(Claude ↔ Gemini)'}
               </span>
             </label>
             <label className="flex items-center gap-2 text-sm">
@@ -200,8 +202,8 @@ export function SeedScreen({
         {!canSubmit && provider === 'direct' && seed.trim().length > 0 && (
           <div className="text-xs text-stone-600">
             {needsGemini && !geminiApiKey.trim()
-              ? 'Add a Gemini key in settings, or switch to demo mode.'
-              : 'Add your Anthropic key in settings, or switch to demo mode.'}
+              ? 'Add a Gemini key in settings.'
+              : 'Add your Anthropic key in settings.'}
           </div>
         )}
       </form>
@@ -215,8 +217,8 @@ export function SeedScreen({
         onApiKeyChange={setApiKey}
         geminiApiKey={geminiApiKey}
         onGeminiApiKeyChange={setGeminiApiKey}
-        pollinationsToken={pollinationsToken}
-        onPollinationsTokenChange={setPollinationsToken}
+        ollamaModel={ollamaModel}
+        onOllamaModelChange={setOllamaModel}
       />
     </div>
   );

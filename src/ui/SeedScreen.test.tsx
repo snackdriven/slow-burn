@@ -9,11 +9,11 @@ describe('SeedScreen', () => {
     expect(screen.getByLabelText(/fold depth/i)).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /^alternating$/i })).toBeInTheDocument();
     expect(screen.getByLabelText(/tone/i)).toBeInTheDocument();
-    // No key inputs at top level by default — they are inside the drawer.
+    // No key inputs at top level — they live in the drawer.
     expect(screen.queryByLabelText(/anthropic api key/i)).toBeNull();
   });
 
-  it('submit is disabled in demo mode only when seed is empty', () => {
+  it('submit is disabled when seed is empty (local provider needs no keys)', () => {
     render(<SeedScreen onStart={vi.fn()} />);
     const submit = screen.getByRole('button', { name: /begin/i });
     expect(submit).toBeDisabled();
@@ -21,11 +21,11 @@ describe('SeedScreen', () => {
     fireEvent.change(screen.getByLabelText(/seed/i), {
       target: { value: 'a dream about teeth' },
     });
-    // Demo mode is the default and needs no keys.
+    // Local provider is the default and needs no keys.
     expect(submit).not.toBeDisabled();
   });
 
-  it('submit calls onStart with demo provider by default', () => {
+  it('submit calls onStart with local provider by default', () => {
     const onStart = vi.fn();
     render(<SeedScreen onStart={onStart} />);
 
@@ -43,7 +43,7 @@ describe('SeedScreen', () => {
         foldDepth: 4,
         mode: 'alternating',
         toneHint: 'none',
-        provider: 'demo',
+        provider: 'local',
       }),
     );
   });
@@ -53,8 +53,8 @@ describe('SeedScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /open settings/i }));
     expect(screen.getByRole('dialog', { name: /settings/i })).toBeInTheDocument();
     // Provider toggle lives inside the drawer.
-    expect(screen.getAllByRole('radio', { name: /demo/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('radio', { name: /direct/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('radio', { name: /local/i }).length).toBeGreaterThan(0);
   });
 
   it('switching to direct provider reveals key inputs inside the drawer', () => {
@@ -71,8 +71,6 @@ describe('SeedScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: /open settings/i }));
     const directRadios = screen.getAllByRole('radio', { name: /direct/i });
     fireEvent.click(directRadios[0]);
-    // Close drawer by clicking settings button again is awkward in this test —
-    // we just check the submit button from outside.
     fireEvent.change(screen.getByLabelText(/seed/i), {
       target: { value: 'seed' },
     });

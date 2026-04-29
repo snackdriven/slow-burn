@@ -15,22 +15,22 @@ body {
 
 /* Blinking cursor used by SegmentCard while streaming. Slow pulse, not a
    snappy IDE blink. Reads as a candle more than a caret. */
-@keyframes ecm-pulse {
+@keyframes slow-burn-pulse {
   0%, 60% { opacity: 1; }
   80%, 100% { opacity: 0.25; }
 }
-.ecm-cursor {
+.slow-burn-cursor {
   display: inline-block;
   width: 0.5ch;
-  animation: ecm-pulse 1.4s ease-in-out infinite;
+  animation: slow-burn-pulse 1.4s ease-in-out infinite;
 }
 
 /* Slow-burn fade: older cards get a slight sepia + warmth wash on top of
    the existing blur/opacity. Subtle enough people don't register it at
    first. Distance is passed in as a CSS variable from the component. */
-.ecm-aged {
+.slow-burn-aged {
   filter:
-    sepia(calc(var(--ecm-distance, 0) * 0.08))
-    blur(calc(min(var(--ecm-distance, 0) * 0.5, 4) * 1px))
-    opacity(calc(max(1 - var(--ecm-distance, 0) * 0.08, 0.35)));
+    sepia(calc(var(--slow-burn-distance, 0) * 0.08))
+    blur(calc(min(var(--slow-burn-distance, 0) * 0.5, 4) * 1px))
+    opacity(calc(max(1 - var(--slow-burn-distance, 0) * 0.08, 0.35)));
 }

@@ -50,8 +50,8 @@ describe('SegmentCard', () => {
     const article = container.querySelector('article');
     expect(article).not.toBeNull();
     const style = article!.getAttribute('style') || '';
-    expect(style).toContain('--ecm-distance: 2');
-    expect(article!.classList.contains('ecm-aged')).toBe(true);
+    expect(style).toContain('--slow-burn-distance: 2');
+    expect(article!.classList.contains('slow-burn-aged')).toBe(true);
   });
 
   it('shows blinking cursor when streaming', () => {

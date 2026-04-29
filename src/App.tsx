@@ -10,7 +10,7 @@ import { lastNLines } from './engine/fold';
 import { nextAuthor, rotationForMode } from './engine/rotation';
 import { streamClaude } from './engine/claude';
 import { streamGemini } from './engine/gemini';
-import { streamDemo } from './engine/demo';
+import { streamOllama } from './engine/ollama';
 import { driftScore } from './engine/drift';
 import {
   toPlaintext,
@@ -21,9 +21,9 @@ import {
 } from './lib/export';
 import { encodeSessionToFragment, decodeFragmentToSession } from './lib/share';
 
-const API_KEY_STORAGE = 'ecm:apiKey';
-const GEMINI_API_KEY_STORAGE = 'ecm:geminiApiKey';
-const POLLINATIONS_TOKEN_STORAGE = 'ecm:pollinationsToken';
+const API_KEY_STORAGE = 'slow-burn:apiKey';
+const GEMINI_API_KEY_STORAGE = 'slow-burn:geminiApiKey';
+const OLLAMA_MODEL_STORAGE = 'slow-burn:ollamaModel';
 
 function App() {
   const {
@@ -51,16 +51,13 @@ function App() {
       if (config.geminiApiKey) {
         localStorage.setItem(GEMINI_API_KEY_STORAGE, config.geminiApiKey);
       }
-      if (config.pollinationsToken) {
-        localStorage.setItem(POLLINATIONS_TOKEN_STORAGE, config.pollinationsToken);
-      } else {
-        // Clear a previously-set token if the user blanked the field out.
-        localStorage.removeItem(POLLINATIONS_TOKEN_STORAGE);
+      if (config.ollamaModel) {
+        localStorage.setItem(OLLAMA_MODEL_STORAGE, config.ollamaModel);
       }
     } catch {
       // ignore
     }
-    const rotation: Author[] = rotationForMode(config.mode);
+    const rotation: Author[] = rotationForMode(config.mode, undefined, config.provider);
     const fd = Math.min(5, Math.max(1, config.foldDepth)) as 1 | 2 | 3 | 4 | 5;
     seed({
       seed: config.seed,
@@ -89,11 +86,11 @@ function App() {
       return '';
     }
   })();
-  const initialPollinationsToken = (() => {
+  const initialOllamaModel = (() => {
     try {
-      return localStorage.getItem(POLLINATIONS_TOKEN_STORAGE) ?? '';
+      return localStorage.getItem(OLLAMA_MODEL_STORAGE) ?? 'gemma3:latest';
     } catch {
-      return '';
+      return 'gemma3:latest';
     }
   })();
 
@@ -135,7 +132,7 @@ function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `exquisite-corpse-${Date.now()}.${ext}`;
+    a.download = `slow-burn-${Date.now()}.${ext}`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -198,7 +195,7 @@ function App() {
       const loaded = await decodeFragmentToSession(raw);
       if (cancelled || !loaded) return;
       try {
-        localStorage.setItem('ecm:session:v1', JSON.stringify(loaded));
+        localStorage.setItem('slow-burn:session:v1', JSON.stringify(loaded));
       } catch {
         // ignore
       }
@@ -227,11 +224,11 @@ function App() {
   // error surfaced, no rollback). Running the stream outside the effect's
   // cancellation scope lets errors propagate normally.
   const runAiTurn = useCallback(
-    async (author: 'claude' | 'gemini', currentSession: Session) => {
+    async (author: 'claude' | 'gemini' | 'ollama', currentSession: Session) => {
       if (isStreamingRef.current) return;
-      const isDemo = currentSession.provider === 'demo';
+      const isLocal = currentSession.provider === 'local';
       const storageKey = author === 'claude' ? API_KEY_STORAGE : GEMINI_API_KEY_STORAGE;
-      const apiKey = isDemo
+      const apiKey = isLocal
         ? ''
         : (() => {
             try {
@@ -240,7 +237,7 @@ function App() {
               return '';
             }
           })();
-      if (!isDemo && !apiKey) {
+      if (!isLocal && !apiKey) {
         setError(`Missing ${author === 'claude' ? 'Anthropic' : 'Gemini'} API key. Start a new session.`);
         return;
       }
@@ -255,8 +252,16 @@ function App() {
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      const streamer = isDemo
-        ? streamDemo
+      const ollamaModel = (() => {
+        try {
+          return localStorage.getItem(OLLAMA_MODEL_STORAGE) ?? 'gemma3:latest';
+        } catch {
+          return 'gemma3:latest';
+        }
+      })();
+      const streamer = isLocal
+        ? (ctx: string, tone: typeof currentSession.toneHint, _key: string, sig?: AbortSignal) =>
+            streamOllama(ctx, tone, ollamaModel, sig)
         : author === 'claude'
           ? streamClaude
           : streamGemini;
@@ -335,7 +340,7 @@ function App() {
   // auto-retry loop when `removeSegment` flips `next` back to the AI author.
   useEffect(() => {
     if (!session) return;
-    if (next !== 'claude' && next !== 'gemini') return;
+    if (next !== 'claude' && next !== 'gemini' && next !== 'ollama') return;
     if (error) return;
     void runAiTurn(next, session);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -347,7 +352,7 @@ function App() {
         onStart={handleStart}
         initialApiKey={initialApiKey}
         initialGeminiApiKey={initialGeminiApiKey}
-        initialPollinationsToken={initialPollinationsToken}
+        initialOllamaModel={initialOllamaModel}
       />
     );
   }
@@ -405,7 +410,7 @@ function App() {
       {error && (
         <div className="px-4 py-2 text-sm text-red-800 bg-red-100 border-b border-red-300 font-mono flex items-start gap-3">
           <span className="flex-1">{error}</span>
-          {(next === 'claude' || next === 'gemini') && (
+          {(next === 'claude' || next === 'gemini' || next === 'ollama') && (
             <button
               type="button"
               onClick={() => {

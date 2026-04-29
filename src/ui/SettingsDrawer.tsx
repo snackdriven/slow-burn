@@ -15,8 +15,8 @@ interface Props {
   onApiKeyChange: (v: string) => void;
   geminiApiKey: string;
   onGeminiApiKeyChange: (v: string) => void;
-  pollinationsToken: string;
-  onPollinationsTokenChange: (v: string) => void;
+  ollamaModel: string;
+  onOllamaModelChange: (v: string) => void;
 }
 
 export function SettingsDrawer({
@@ -28,8 +28,8 @@ export function SettingsDrawer({
   onApiKeyChange,
   geminiApiKey,
   onGeminiApiKeyChange,
-  pollinationsToken,
-  onPollinationsTokenChange,
+  ollamaModel,
+  onOllamaModelChange,
 }: Props) {
   const [importMessage, setImportMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -49,7 +49,7 @@ export function SettingsDrawer({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `ecm-keys-${Date.now()}.json`;
+    a.download = `slow-burn-keys-${Date.now()}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -86,7 +86,7 @@ export function SettingsDrawer({
         }`,
       );
     } catch {
-      setImportMessage('Import failed — file is not valid ecm keys JSON.');
+      setImportMessage('Import failed — file is not valid slow-burn keys JSON.');
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
@@ -132,23 +132,6 @@ export function SettingsDrawer({
                 <input
                   type="radio"
                   name="provider"
-                  value="demo"
-                  checked={provider === 'demo'}
-                  onChange={() => onProviderChange('demo')}
-                  className="mt-1"
-                />
-                <div>
-                  <div>Demo</div>
-                  <div className="text-xs text-stone-600">
-                    Free public proxy. Add a Pollinations token below for
-                    better models; leave blank for anonymous tier.
-                  </div>
-                </div>
-              </label>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="provider"
                   value="direct"
                   checked={provider === 'direct'}
                   onChange={() => onProviderChange('direct')}
@@ -161,50 +144,43 @@ export function SettingsDrawer({
                   </div>
                 </div>
               </label>
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="provider"
+                  value="local"
+                  checked={provider === 'local'}
+                  onChange={() => onProviderChange('local')}
+                  className="mt-1"
+                />
+                <div>
+                  <div>Local (Ollama)</div>
+                  <div className="text-xs text-stone-600">
+                    Runs through Ollama at localhost:11434. No API key needed.
+                  </div>
+                </div>
+              </label>
             </div>
           </section>
 
-          {provider === 'demo' && (
+          {provider === 'local' && (
             <section>
               <label
-                htmlFor="drawer-pollinationsToken"
+                htmlFor="drawer-ollamaModel"
                 className="block text-xs uppercase tracking-widest mb-1"
               >
-                Pollinations Token
-                <span className="ml-1 text-stone-500 normal-case tracking-normal">
-                  (optional, publishable <code>pk_</code> only)
-                </span>
+                Ollama Model
               </label>
               <input
-                id="drawer-pollinationsToken"
-                type="password"
-                value={pollinationsToken}
-                onChange={(e) => onPollinationsTokenChange(e.target.value)}
+                id="drawer-ollamaModel"
+                type="text"
+                value={ollamaModel}
+                onChange={(e) => onOllamaModelChange(e.target.value)}
                 className="w-full bg-stone-50 border border-stone-400 p-2 font-mono text-sm"
-                placeholder="pk_..."
+                placeholder="gemma3:latest"
               />
               <p className="text-xs text-stone-600 mt-1">
-                Free. Get one at{' '}
-                <a
-                  href="https://auth.pollinations.ai"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  auth.pollinations.ai
-                </a>{' '}
-                → GitHub login → create key at{' '}
-                <a
-                  href="https://enter.pollinations.ai"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline"
-                >
-                  enter.pollinations.ai
-                </a>
-                . Gives you stronger models (GPT-4o-mini etc) instead of the
-                anonymous GPT-OSS-20B. Never use a <code>sk_</code> secret key
-                here — it will be visible in your browser.
+                Any model you've pulled with <code>ollama pull</code>. Ollama must be running on port 11434.
               </p>
             </section>
           )}
