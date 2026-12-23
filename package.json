@@ -18,7 +18,7 @@
     "cf:login": "wrangler login"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.89.0",
+    "@anthropic-ai/sdk": "^0.91.1",
     "@google/generative-ai": "^0.24.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
